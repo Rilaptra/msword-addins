@@ -81,39 +81,49 @@ Sub FormatTabelTeknik()
     CatatMacroTerakhir "FormatTabelTeknik"
 
     Dim tbl As Table
-    Dim r As Long
     Set tbl = Selection.Tables(1)
 
+    ' ==============================================================================
+    ' OPTIMASI KECEPATAN TINGGI (Zero-Flicker, Direct Object Range, No UI Lag)
+    ' ==============================================================================
+    Dim origScreenUpdating As Boolean, origPagination As Boolean
+    origScreenUpdating = Application.ScreenUpdating
+    origPagination = Options.Pagination
     Application.ScreenUpdating = False
+    Options.Pagination = False
+
+    Dim undoRec As UndoRecord
+    Set undoRec = Application.UndoRecord
+    If Not undoRec.IsRecordingCustomRecord Then
+        undoRec.StartCustomRecord "Format Tabel Teknik (BJ 41)"
+    End If
 
     On Error Resume Next
-    ' 3. Center the table container on page
+
+    ' 1. Pengaturan Container & Padding Cepat (Langsung pada objek Table tanpa loop cell)
     tbl.Rows.Alignment = wdAlignRowCenter
     tbl.Rows.AllowBreakAcrossPages = False
+    tbl.TopPadding = CentimetersToPoints(0.12)
+    tbl.BottomPadding = CentimetersToPoints(0.12)
+    tbl.LeftPadding = CentimetersToPoints(0.18)
+    tbl.RightPadding = CentimetersToPoints(0.18)
 
-    ' 4. Format entire table body
-    tbl.Select
-    With Selection
+    ' 2. Format Body Tabel (Langsung via tbl.Range tanpa .Select!)
+    tbl.Borders.Enable = False
+    With tbl.Range
         .Shading.BackgroundPatternColor = wdColorAutomatic
         .Font.Size = tableFontSize
-        .Borders.Enable = False
         .Cells.VerticalAlignment = wdCellAlignVerticalCenter
-        
-        ' Cell padding (spacing inside cells for clean engineering presentation)
-        .Cells.TopPadding = CentimetersToPoints(0.12)
-        .Cells.BottomPadding = CentimetersToPoints(0.12)
-        .Cells.LeftPadding = CentimetersToPoints(0.18)
-        .Cells.RightPadding = CentimetersToPoints(0.18)
 
-        ' Apply horizontal alignment based on choice
+        ' Apply horizontal alignment
         Select Case alignKey
             Case "J": .ParagraphFormat.Alignment = wdAlignParagraphJustify
             Case "C": .ParagraphFormat.Alignment = wdAlignParagraphCenter
             Case "L": .ParagraphFormat.Alignment = wdAlignParagraphLeft
-            ' Case "K": Do not modify current paragraph alignment
+            ' Case "K": Pertahankan alignment saat ini
         End Select
 
-        ' Apply line spacing based on choice (Default 1.5 baris)
+        ' Apply line spacing (Default 1.5 baris)
         Select Case Replace(lineSpacingKey, ",", ".")
             Case "1.5"
                 .ParagraphFormat.LineSpacingRule = wdLineSpace1pt5
@@ -132,62 +142,71 @@ Sub FormatTabelTeknik()
                 .ParagraphFormat.LineSpacingRule = wdLineSpaceDouble
                 .ParagraphFormat.SpaceBefore = 0
                 .ParagraphFormat.SpaceAfter = 0
-            ' Case "K", "k": Pertahankan spasi baris saat ini
         End Select
     End With
 
-    ' 5. Format header row: Brown/Gold shading (BJ 41), bold font, and header always centered
-    tbl.Rows(1).Select
-    With Selection
-        .Shading.BackgroundPatternColor = RGB(224, 198, 121)
-        .Font.Bold = True
-        .ParagraphFormat.Alignment = wdAlignParagraphCenter
-        
-        ' Header line spacing
-        Select Case Replace(lineSpacingKey, ",", ".")
-            Case "1.5"
-                .ParagraphFormat.LineSpacingRule = wdLineSpace1pt5
-                .ParagraphFormat.SpaceBefore = 0
-                .ParagraphFormat.SpaceAfter = 0
-            Case "1.0", "1"
-                .ParagraphFormat.LineSpacingRule = wdLineSpaceSingle
-                .ParagraphFormat.SpaceBefore = 0
-                .ParagraphFormat.SpaceAfter = 0
-            Case "1.15"
-                .ParagraphFormat.LineSpacingRule = wdLineSpaceMultiple
-                .ParagraphFormat.LineSpacing = LinesToPoints(1.15)
-                .ParagraphFormat.SpaceBefore = 0
-                .ParagraphFormat.SpaceAfter = 0
-        End Select
-    End With
-
-    ' 6. Apply Header Borders (Single solid lines without .LineWidth)
+    ' 3. Format Header Row (Baris 1) langsung via tbl.Rows(1).Range
     With tbl.Rows(1)
         .HeadingFormat = True
+        .Range.Shading.BackgroundPatternColor = RGB(224, 198, 121)
+        .Range.Font.Bold = True
+        .Range.ParagraphFormat.Alignment = wdAlignParagraphCenter
+        
+        Select Case Replace(lineSpacingKey, ",", ".")
+            Case "1.5"
+                .Range.ParagraphFormat.LineSpacingRule = wdLineSpace1pt5
+                .Range.ParagraphFormat.SpaceBefore = 0
+                .Range.ParagraphFormat.SpaceAfter = 0
+            Case "1.0", "1"
+                .Range.ParagraphFormat.LineSpacingRule = wdLineSpaceSingle
+                .Range.ParagraphFormat.SpaceBefore = 0
+                .Range.ParagraphFormat.SpaceAfter = 0
+            Case "1.15"
+                .Range.ParagraphFormat.LineSpacingRule = wdLineSpaceMultiple
+                .Range.ParagraphFormat.LineSpacing = LinesToPoints(1.15)
+                .Range.ParagraphFormat.SpaceBefore = 0
+                .Range.ParagraphFormat.SpaceAfter = 0
+        End Select
+
         .Borders(wdBorderTop).LineStyle = wdLineStyleSingle
         .Borders(wdBorderBottom).LineStyle = wdLineStyleSingle
     End With
 
-    ' 7. AutoFit content & repaginate for accurate page break detection
+    ' 4. AutoFit Content
     tbl.AutoFitBehavior wdAutoFitContent
-    ActiveDocument.Repaginate
 
-    ' 8. Apply bottom border to the row before page split (safe against non-uniform merged rows)
-    For r = 1 To tbl.Rows.Count - 1
-        If tbl.Rows(r).Range.Information(wdActiveEndPageNumber) <> _
-           tbl.Rows(r + 1).Range.Information(wdActiveEndPageNumber) Then
-            tbl.Rows(r).Borders(wdBorderBottom).LineStyle = wdLineStyleSingle
+    ' 5. Deteksi Page Split Cerdas (Instant Fast-Path: Lewati scan jika 1 halaman)
+    Dim totalRows As Long
+    totalRows = tbl.Rows.Count
+
+    If totalRows > 1 Then
+        Dim startPage As Long, endPage As Long
+        startPage = tbl.Rows(1).Range.Information(wdActiveEndPageNumber)
+        endPage = tbl.Rows(totalRows).Range.Information(wdActiveEndPageNumber)
+
+        ' Hanya repaginasi dan scan baris jika tabel benar-benar melintasi halaman!
+        If startPage <> endPage Then
+            ActiveDocument.Repaginate
+            Dim r As Long
+            For r = 1 To totalRows - 1
+                If tbl.Rows(r).Range.Information(wdActiveEndPageNumber) <> _
+                   tbl.Rows(r + 1).Range.Information(wdActiveEndPageNumber) Then
+                    tbl.Rows(r).Borders(wdBorderBottom).LineStyle = wdLineStyleSingle
+                End If
+            Next r
         End If
-    Next r
+    End If
 
-    ' 9. Apply bottom border to the last row of the table
-    tbl.Rows(tbl.Rows.Count).Borders(wdBorderBottom).LineStyle = wdLineStyleSingle
-    On Error GoTo 0
+    ' 6. Border bawah pada baris terakhir tabel
+    tbl.Rows(totalRows).Borders(wdBorderBottom).LineStyle = wdLineStyleSingle
 
-    ' 10. Restore cursor state
-    Selection.Collapse wdCollapseStart
-
-    Application.ScreenUpdating = True
+CleanUpTable:
+    On Error Resume Next
+    If undoRec.IsRecordingCustomRecord Then
+        undoRec.EndCustomRecord
+    End If
+    Options.Pagination = origPagination
+    Application.ScreenUpdating = origScreenUpdating
 End Sub
 
 ' ==============================================================================
@@ -211,16 +230,16 @@ Sub FormatTabelAPA()
     tbl.Rows.Alignment = wdAlignRowCenter
     tbl.Rows.AllowBreakAcrossPages = False
 
-    ' Clear all borders & shading, set 1.5 Line Spacing
-    tbl.Select
-    With Selection
-        .Borders.Enable = False
+    ' Clear all borders & shading, set 1.5 Line Spacing via Range directly
+    tbl.Borders.Enable = False
+    tbl.TopPadding = CentimetersToPoints(0.12)
+    tbl.BottomPadding = CentimetersToPoints(0.12)
+    tbl.LeftPadding = CentimetersToPoints(0.18)
+    tbl.RightPadding = CentimetersToPoints(0.18)
+    
+    With tbl.Range
         .Shading.BackgroundPatternColor = wdColorAutomatic
         .Cells.VerticalAlignment = wdCellAlignVerticalCenter
-        .Cells.TopPadding = CentimetersToPoints(0.12)
-        .Cells.BottomPadding = CentimetersToPoints(0.12)
-        .Cells.LeftPadding = CentimetersToPoints(0.18)
-        .Cells.RightPadding = CentimetersToPoints(0.18)
         .ParagraphFormat.LineSpacingRule = wdLineSpace1pt5
         .ParagraphFormat.SpaceBefore = 0
         .ParagraphFormat.SpaceAfter = 0
@@ -247,7 +266,6 @@ Sub FormatTabelAPA()
 
     tbl.AutoFitBehavior wdAutoFitContent
     On Error GoTo 0
-    Selection.Collapse wdCollapseStart
 
     Application.ScreenUpdating = True
 End Sub
@@ -329,13 +347,11 @@ Sub SetSpasiTabel15()
     Set tbl = Selection.Tables(1)
 
     Application.ScreenUpdating = False
-    tbl.Select
-    With Selection.ParagraphFormat
+    With tbl.Range.ParagraphFormat
         .LineSpacingRule = wdLineSpace1pt5
         .SpaceBefore = 0
         .SpaceAfter = 0
     End With
-    Selection.Collapse wdCollapseStart
     Application.ScreenUpdating = True
 
     If Not isRepeatExecution And Not isSilentExecution Then
@@ -356,13 +372,11 @@ Sub SetSpasiTabel10()
     Set tbl = Selection.Tables(1)
 
     Application.ScreenUpdating = False
-    tbl.Select
-    With Selection.ParagraphFormat
+    With tbl.Range.ParagraphFormat
         .LineSpacingRule = wdLineSpaceSingle
         .SpaceBefore = 0
         .SpaceAfter = 0
     End With
-    Selection.Collapse wdCollapseStart
     Application.ScreenUpdating = True
 
     If Not isRepeatExecution And Not isSilentExecution Then
