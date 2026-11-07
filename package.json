@@ -1,0 +1,24 @@
+{
+  "name": "msword-addins",
+  "version": "1.0.0",
+  "description": "Erzysh VBA Tools - Advanced Microsoft Word Add-in with AI Copilot, Math/LaTeX, Table Engineering, Smart Indentation, and GitHub Auto-Updater",
+  "main": "dist/ErzyshVBATools.dotm",
+  "type": "module",
+  "scripts": {
+    "build": "powershell -ExecutionPolicy Bypass -File scripts/build.ps1",
+    "install": "powershell -ExecutionPolicy Bypass -File scripts/install.ps1",
+    "verify": "bun scripts/verify.ts",
+    "release": "bun scripts/release.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Rilaptra/msword-addins.git"
+  },
+  "author": "Rilaptra <goodgamerizqi@gmail.com>",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "bun-types": "latest",
+    "typescript": "^5.7.0"
+  }
+}

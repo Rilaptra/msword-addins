@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [1.0.0] - 2026-11-07
+
+### ✨ Added
+- **Mod Menu HUD (`Ctrl+Shift+M`)**: Interactive terminal-style dashboard for accessing all features, checking HWID, licensing status, and quick macro dispatch.
+- **Fluent Ribbon UI (`ERZYSH TOOLS` Tab)**: Native Office 2010-365 Ribbon bar with organized tool groups (Mod Menu, Format Tabel, Equation & LaTeX, Tata Letak & Indent, Caption & Nomor, AI Copilot, Sistem & Lisensi).
+- **AutoCAD-Style Repeat Macro (`Ctrl+Shift+R`)**: Re-runs the last executed command instantly bypassing InputBox prompts.
+- **Table Engineering Suite (`Ctrl+Shift+T`)**:
+  - BJ 41 Technical Table Formatter with warm gold header, bold center text, and page break detection.
+  - APA 7th Edition academic table format (3 horizontal lines, zero vertical borders).
+  - Anti-split row protection (`AllowBreakAcrossPages = False`) & repeating headers (`HeadingFormat = True`).
+  - AutoFit to page margin width & alternating zebra row shading.
+- **Advanced LaTeX & Equation Engine (`Ctrl+Shift+E`, `Ctrl+Shift+L`)**:
+  - High-speed cached regex parser for `$..$`, `$$..$$`, `\(..\)`, `\[..\]`.
+  - Multi-line support and matrix conversion (`\begin{matrix}`, `\begin{pmatrix}`, `\begin{bmatrix}`).
+  - Bidirectional font switcher: Times New Roman (Normal Text) <-> Cambria Math (Math Text) <-> Keep.
+  - Smart space formatting around punctuation for inline equations.
+  - Right-aligned equation numbering (`(1.1)`) with tab stop alignment.
+- **Smart Typography & Document Layout (`Ctrl+Shift+I`)**:
+  - Smart 1 cm indentation: Lists = Hanging 1 cm; Normal paragraphs = First Line 1 cm.
+  - Indonesian Thesis / Skripsi Standard Margins (A4: Left 4cm, Top 4cm, Right 3cm, Bottom 3cm).
+  - Standard 3 cm all-around margins.
+  - 1.5 Line Spacing formatter with double space and punctuation cleaner.
+  - Non-breaking spaces for civil engineering units (`kg`, `kN`, `MPa`, `mm`, `cm`, `m`, `m/s`, `°C`, `%`).
+- **Chapter Counter & Captions (`Ctrl+Shift+C`, `Ctrl+Shift+U`)**:
+  - Backward scanning BAB counter with hidden `{ SEQ Bab \h }` fields.
+  - Figure caption: `Gambar [Bab].[Nomor] Judul`.
+  - Table caption: `Tabel [Bab].[Nomor] Judul`.
+  - Source attribution: `(Sumber: Penulis, 2026)` with italicized label and roman body text.
+  - Single-click document-wide field, caption, and table of contents updater.
+- **Google Gemini 3.5 Flash Lite AI Copilot (`Ctrl+Shift+A`)**:
+  - Academic Tone Polisher (formal Indonesian/English academic prose).
+  - Natural Language to Native LaTeX Formula Generator.
+  - Academic Abstract Translator (ID <-> EN).
+  - Secure registry-backed API key storage with fallback to `gemini-2.5-flash-lite`.
+- **Cryptographic Security & Licensing System**:
+  - Hardware-bound identification (HWID via MachineGuid / CPU).
+  - Auto-unlock for Owner/Developer environment (`Rilaptra` / `goodgamerizqi@gmail.com`).
+  - SHA-256 derived license verification for Pro users.
+  - Community edition safety gate with owner keygen tool.
+- **GitHub Auto-Updater**:
+  - Connects to GitHub API (`https://api.github.com/repos/Rilaptra/msword-addins/releases/latest`).
+  - Semantic version comparison and release note presentation.
+  - Automatic download and hot replacement of `ErzyshVBATools.dotm` in Word STARTUP folder.
+- **Automated DevOps & CI/CD Pipeline**:
+  - Automated PowerShell build script (`scripts/build.ps1`) via headless Word COM.
+  - One-click installer to Word STARTUP folder (`scripts/install.ps1`).
+  - Pre-flight verify script (`scripts/verify.ts`).
+  - AI Copilot release pipeline script (`scripts/release.ts`) powered by Gemini 3.5 Flash Lite.
+  - GitHub Actions workflows for continuous integration and automated release asset bundling.

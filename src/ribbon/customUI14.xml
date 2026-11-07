@@ -1,0 +1,69 @@
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
+  <ribbon>
+    <tabs>
+      <tab id="customTab_Erzysh" label="ERZYSH TOOLS">
+        
+        <!-- Group 1: Mod Menu & Repeat -->
+        <group id="grpMenu" label="Mod Menu &amp; Repeat">
+          <button id="btnModMenu" label="Mod Menu HUD" imageMso="ViewPersonalView" size="large" onAction="OnRibbonButtonClick" screentip="Erzysh Mod Menu (Ctrl+Shift+M)" supertip="Buka panel Mod Menu HUD interaktif lengkap dengan seluruh fitur, status lisensi, dan konfigurasi cepat."/>
+          <button id="btnRepeat" label="Repeat Last" imageMso="Redo" size="large" onAction="OnRibbonButtonClick" screentip="Repeat Last Macro (Ctrl+Shift+R)" supertip="Menjalankan ulang macro terakhir secara instan ala AutoCAD tanpa prompt/InputBox lagi."/>
+          <button id="btnHotkeys" label="Setup Hotkey" imageMso="ViewKeytips" size="normal" onAction="OnRibbonButtonClick" screentip="Pasang Semua Hotkey" supertip="Pasang semua hotkey utama secara otomatis ke Normal.dotm."/>
+        </group>
+
+        <!-- Group 2: Table Formatting -->
+        <group id="grpTables" label="Format Tabel">
+          <button id="btnTableBJ41" label="Tabel BJ 41" imageMso="TableInsertGallery" size="large" onAction="OnRibbonButtonClick" screentip="Format Tabel BJ 41 (Ctrl+Shift+T)" supertip="Format tabel teknik standar BJ 41: Header warna emas, bold, center, single top/bottom border, dan deteksi split halaman otomatis."/>
+          <button id="btnTableAPA" label="Tabel APA 7th" imageMso="TableFormatCellsDialog" size="normal" onAction="OnRibbonButtonClick" screentip="Format Tabel APA 7th" supertip="Format tabel akademik standar APA: 3 garis horizontal bersih, tanpa garis vertikal."/>
+          <button id="btnTableAntiSplit" label="Kunci Baris" imageMso="TableRowsDisallowSplit" size="normal" onAction="OnRibbonButtonClick" screentip="Cegah Baris Terpotong" supertip="Mencegah baris tabel terpotong di tengah halaman dan mengulang baris judul di halaman berikutnya."/>
+          <button id="btnTableAutoFit" label="AutoFit Margin" imageMso="TableAutoFitWindow" size="normal" onAction="OnRibbonButtonClick" screentip="AutoFit ke Lebar Halaman" supertip="Menyesuaikan lebar tabel persis 100% mengikuti batas margin dokumen."/>
+          <button id="btnTableZebra" label="Zebra Shading" imageMso="TableStyleClear" size="normal" onAction="OnRibbonButtonClick" screentip="Selang-seling Warna Baris" supertip="Menerapkan warna bayangan selang-seling abu-abu lembut untuk memudahkan membaca data baris panjang."/>
+        </group>
+
+        <!-- Group 3: Equation & LaTeX -->
+        <group id="grpEquation" label="Equation &amp; LaTeX">
+          <button id="btnEqLatex" label="Convert LaTeX" imageMso="EquationMatrixGallery" size="large" onAction="OnRibbonButtonClick" screentip="Konversi LaTeX ke Equation (Ctrl+Shift+L)" supertip="Konversi instan sintaks LaTeX ($...$, $$...$$, \(...\), \[...\]) menjadi Equation Word asli berkecepatan tinggi."/>
+          <button id="btnEqFormat" label="Format TNR/Math" imageMso="EquationInsert" size="large" onAction="OnRibbonButtonClick" screentip="Format Equation (Ctrl+Shift+E)" supertip="Pilihan font Times New Roman (Normal Text) vs Cambria Math (Math Text), serta pilihan layout Inline atau Display."/>
+          <button id="btnEqNumber" label="Nomor Persamaan" imageMso="ShowRightToLeft" size="normal" onAction="OnRibbonButtonClick" screentip="Nomori Persamaan Tepi Kanan" supertip="Ubah posisi equation ke Display mode dan tambahkan nomor persamaan (1.1) di tepi kanan margin."/>
+        </group>
+
+        <!-- Group 4: Typography & Layout -->
+        <group id="grpTypography" label="Tata Letak &amp; Indent">
+          <button id="btnIndentSmart" label="Indentasi 1 cm" imageMso="IndentIncreaseWord" size="large" onAction="OnRibbonButtonClick" screentip="Format Indentasi Pintar (Ctrl+Shift+I)" supertip="Mendeteksi tipe paragraf secara cerdas: List/Poin = Hanging 1 cm, Paragraf Biasa = First Line 1 cm."/>
+          <button id="btnMarginsSkripsi" label="Margin 4-4-3-3" imageMso="PageSetupMarginsGallery" size="normal" onAction="OnRibbonButtonClick" screentip="Margin Skripsi Standard A4" supertip="Atur batas halaman standard skripsi/karya ilmiah: Kiri 4cm, Atas 4cm, Kanan 3cm, Bawah 3cm."/>
+          <button id="btnMargins3333" label="Margin 3-3-3-3" imageMso="PageSetupNormal" size="normal" onAction="OnRibbonButtonClick" screentip="Margin Standard 3 cm" supertip="Atur margin A4 sama rata 3 cm di setiap sisi."/>
+          <button id="btnCleanSpacing" label="Spasi 1.5 &amp; Bersih" imageMso="ParagraphSpacingAfter" size="normal" onAction="OnRibbonButtonClick" screentip="Spasi 1.5 &amp; Rapikan Format Kotor" supertip="Terapkan spasi 1.5 baris (0pt before/after), bersihkan spasi ganda, dan perbaiki spasi перед tanda baca."/>
+          <button id="btnUnitsNBSP" label="Satuan Rapi" imageMso="NonprintingCharacters" size="normal" onAction="OnRibbonButtonClick" screentip="Non-Breaking Space Satuan Teknik" supertip="Cegah angka dan satuan teknik (kg, kN, MPa, mm, cm, dll) terputus di ujung baris."/>
+        </group>
+
+        <!-- Group 5: Captions & Fields -->
+        <group id="grpCaptions" label="Caption &amp; Nomor">
+          <button id="btnCounterBab" label="Counter BAB" imageMso="OutlineDemote" size="large" onAction="OnRibbonButtonClick" screentip="Pasang Counter BAB" supertip="Pasang field counter nomor bab tersembunyi pada setiap judul bab untuk penomoran otomatis Gambar/Tabel."/>
+          <splitButton id="splitCap">
+            <button id="btnCapGam" label="Cap Gambar" imageMso="PictureInsertFromFile" onAction="OnRibbonButtonClick" screentip="Sisip Caption Gambar (Ctrl+Shift+C)" supertip="Sisipkan 'Gambar [Bab].[Nomor] Judul' dengan penomoran otomatis."/>
+            <menu id="menuCap">
+              <button id="btnCapTab" label="Cap Tabel" imageMso="TableInsert" onAction="OnRibbonButtonClick" screentip="Caption Tabel" supertip="Sisipkan 'Tabel [Bab].[Nomor] Judul'."/>
+              <button id="btnCapEq" label="Cap Persamaan" imageMso="EquationInsert" onAction="OnRibbonButtonClick" screentip="Caption Persamaan" supertip="Sisipkan '([Bab].[Nomor])'."/>
+              <button id="btnCapSum" label="Cap Sumber" imageMso="SourceControlInsert" onAction="OnRibbonButtonClick" screentip="Caption Sumber" supertip="Sisipkan '(Sumber: Penulis, 2026)' dengan format miring hanya pada kata Sumber:"/>
+            </menu>
+          </splitButton>
+          <button id="btnUpdateFields" label="Update Semua" imageMso="UpdateAllFields" size="normal" onAction="OnRibbonButtonClick" screentip="Perbarui Semua Nomor &amp; Daftar Isi (Ctrl+Shift+U)" supertip="Segarkan seluruh field penomoran, caption, header/footer, dan daftar isi di dokumen."/>
+        </group>
+
+        <!-- Group 6: AI Copilot -->
+        <group id="grpAI" label="AI Copilot (Gemini)">
+          <button id="btnAIPolish" label="Poles Akademik" imageMso="SpellingAndGrammar" size="large" onAction="OnRibbonButtonClick" screentip="AI Poles Akademik (Ctrl+Shift+A)" supertip="Meningkatkan gaya bahasa kalimat menjadi formal akademik menggunakan Gemini 3.5 Flash Lite."/>
+          <button id="btnAILatex" label="Teks -> LaTeX" imageMso="AutoCorrect" size="normal" onAction="OnRibbonButtonClick" screentip="AI Pembuat Rumus LaTeX" supertip="Ketik rumus matematika dalam bahasa manusia, AI akan mengubahnya menjadi Equation Word."/>
+          <button id="btnAITranslate" label="Terjemah Abstrak" imageMso="Translate" size="normal" onAction="OnRibbonButtonClick" screentip="AI Terjemahkan Abstrak" supertip="Terjemahkan abstrak antara Bahasa Indonesia dan Bahasa Inggris akademik."/>
+          <button id="btnAIApiKey" label="Setup API Key" imageMso="PermissionKeyMenu" size="normal" onAction="OnRibbonButtonClick" screentip="Konfigurasi API Key" supertip="Atur atau ubah Google AI Studio Gemini API Key Anda."/>
+        </group>
+
+        <!-- Group 7: System & License -->
+        <group id="grpSystem" label="Sistem &amp; Lisensi">
+          <button id="btnCheckUpdate" label="Cek Update" imageMso="FileSaveAsWordDocx" size="large" onAction="OnRibbonButtonClick" screentip="Cek Update GitHub" supertip="Periksa dan pasang versi terbaru langsung dari repositori github.com/Rilaptra/msword-addins."/>
+          <button id="btnLicenseInfo" label="Status Lisensi" imageMso="DeveloperInspectDocument" size="normal" onAction="OnRibbonButtonClick" screentip="Status Lisensi &amp; HWID" supertip="Lihat status lisensi (Owner / Pro / Community) dan nomor HWID perangkat Anda."/>
+        </group>
+
+      </tab>
+    </tabs>
+  </ribbon>
+</customUI>
