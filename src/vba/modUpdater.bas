@@ -5,6 +5,7 @@ Option Explicit
 '  ERZYSH GITHUB RELEASES AUTO-UPDATER
 '  Connects to https://github.com/Rilaptra/msword-addins.git
 '  Checks latest tag, compares semver, and updates the .dotm template automatically.
+'  Secured: Exclusive to Owner (Rilaptra) or Pro License.
 ' ==============================================================================
 
 Private Const GITHUB_API_URL As String = "https://api.github.com/repos/Rilaptra/msword-addins/releases/latest"
@@ -66,7 +67,7 @@ Private Sub LakukanPengecekanUpdate(ByVal isSilent As Boolean)
     tagName = ExtractJsonField(jsonResp, "tag_name")
     releaseName = ExtractJsonField(jsonResp, "name")
     releaseBody = ExtractJsonField(jsonResp, "body")
-    downloadUrl = ExtractDownloadUrl(jsonResp)
+    downloadUrl = ExtractDotmDownloadUrl(jsonResp)
     
     Dim remoteVer As String, currentVer As String
     remoteVer = CleanVersion(tagName)
@@ -128,15 +129,16 @@ Private Sub PasangUpdateBaru(ByVal downloadUrl As String, ByVal newVersion As St
     Dim tempFile As String
     tempFile = Environ$("TEMP") & "\ErzyshVBATools_update_" & newVersion & ".dotm"
     
-    ' Download file binary via WinHttp / ADODB.Stream
-    Dim http As Object
-    Set http = CreateObject("MSXML2.ServerXMLHTTP.6.0")
-    http.Open "GET", downloadUrl, False
-    http.setRequestHeader "User-Agent", "Erzysh-VBA-Updater/1.0"
-    http.send
+    ' Download file binary via WinHttp with redirect support (WinHttpRequestOption_EnableRedirects = 6)
+    Dim winHttp As Object
+    Set winHttp = CreateObject("WinHttp.WinHttpRequest.5.1")
+    winHttp.Option(6) = True ' Auto-follow redirects across domains to AWS S3
+    winHttp.Open "GET", downloadUrl, False
+    winHttp.setRequestHeader "User-Agent", "Erzysh-VBA-Updater/1.0"
+    winHttp.send
     
-    If http.Status <> 200 Then
-        MsgBox "Gagal mengunduh file pembaruan: HTTP " & http.Status, vbCritical, "Download Error"
+    If winHttp.Status <> 200 Then
+        MsgBox "Gagal mengunduh file pembaruan: HTTP " & winHttp.Status, vbCritical, "Download Error"
         StatusBar = ""
         Exit Sub
     End If
@@ -145,23 +147,32 @@ Private Sub PasangUpdateBaru(ByVal downloadUrl As String, ByVal newVersion As St
     Set strm = CreateObject("ADODB.Stream")
     strm.Type = 1 ' adTypeBinary
     strm.Open
-    strm.Write http.responseBody
+    strm.Write winHttp.responseBody
     strm.SaveToFile tempFile, 2 ' adSaveCreateOverWrite
     strm.Close
     
-    ' Create a staging updater script that will overwrite the template safely
+    ' Create a staging updater script with retry loop to wait until Word releases file lock
     Dim vbsScript As String
     Dim scriptPath As String
     scriptPath = Environ$("TEMP") & "\erzysh_apply_update.vbs"
     
-    vbsScript = "WScript.Sleep 1500" & vbCrLf & _
+    vbsScript = "Dim fso, attempts, success" & vbCrLf & _
                 "Set fso = CreateObject(""Scripting.FileSystemObject"")" & vbCrLf & _
-                "On Error Resume Next" & vbCrLf & _
-                "fso.CopyFile """ & tempFile & """, """ & targetFile & """, True" & vbCrLf & _
-                "If Err.Number = 0 Then" & vbCrLf & _
+                "success = False" & vbCrLf & _
+                "For attempts = 1 To 30" & vbCrLf & _
+                "  WScript.Sleep 500" & vbCrLf & _
+                "  Err.Clear" & vbCrLf & _
+                "  On Error Resume Next" & vbCrLf & _
+                "  fso.CopyFile """ & tempFile & """, """ & targetFile & """, True" & vbCrLf & _
+                "  If Err.Number = 0 Then" & vbCrLf & _
+                "    success = True" & vbCrLf & _
+                "    Exit For" & vbCrLf & _
+                "  End If" & vbCrLf & _
+                "Next" & vbCrLf & _
+                "If success Then" & vbCrLf & _
                 "  MsgBox ""Pembaruan Erzysh VBA Tools v" & newVersion & " berhasil dipasang!"" & vbCrLf & ""Silakan buka Word kembali."", vbInformation, ""Update Sukses""" & vbCrLf & _
                 "Else" & vbCrLf & _
-                "  MsgBox ""Gagal menyalin file update: "" & Err.Description, vbCritical, ""Update Gagal""" & vbCrLf & _
+                "  MsgBox ""Gagal menyalin file update setelah menunggu: "" & Err.Description, vbCritical, ""Update Gagal""" & vbCrLf & _
                 "End If"
                 
     Dim scriptFile As Object
@@ -240,14 +251,29 @@ Private Function ExtractJsonField(ByVal json As String, ByVal fieldName As Strin
     End If
 End Function
 
-Private Function ExtractDownloadUrl(ByVal json As String) As String
-    Dim p1 As Long, p2 As Long
-    p1 = InStr(json, """browser_download_url"":")
+Private Function ExtractDotmDownloadUrl(ByVal json As String) As String
+    Dim p1 As Long, p2 As Long, pAsset As Long
+    ' Look for ErzyshVBATools.dotm or any .dotm in assets
+    pAsset = InStr(1, json, "ErzyshVBATools.dotm", vbTextCompare)
+    If pAsset = 0 Then
+        pAsset = InStr(1, json, ".dotm", vbTextCompare)
+    End If
+    
+    If pAsset > 0 Then
+        ' Search backward or forward for browser_download_url
+        p1 = InStr(pAsset, json, """browser_download_url"":")
+        If p1 = 0 Then
+            p1 = InStr(1, json, """browser_download_url"":")
+        End If
+    Else
+        p1 = InStr(1, json, """browser_download_url"":")
+    End If
+    
     If p1 = 0 Then Exit Function
     
     p1 = InStr(p1, json, "http")
     p2 = InStr(p1, json, """")
     If p2 > p1 Then
-        ExtractDownloadUrl = Mid$(json, p1, p2 - p1)
+        ExtractDotmDownloadUrl = Mid$(json, p1, p2 - p1)
     End If
 End Function

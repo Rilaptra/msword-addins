@@ -4,7 +4,7 @@ Option Explicit
 ' ==============================================================================
 '  ERZYSH CAPTION & FIELD NUMBERING ENGINE
 '  Chapter counter (SEQ Bab), Figure & Table captions with chapter prefix,
-'  source attribution, and comprehensive document-wide field updating.
+'  source attribution, cross-referencing, and document-wide field updating.
 ' ==============================================================================
 
 Private Const LABEL_GBR As String = "Gambar"
@@ -50,8 +50,10 @@ Sub PasangCounterBab()
     ActiveDocument.Fields.Update
     Application.ScreenUpdating = True
     
-    MsgBox n & " Counter BAB berhasil dipasang." & vbCrLf & _
-           "(Jika 0, counter sudah pernah dipasang sebelumnya)", vbInformation, "Counter BAB Erzysh"
+    If Not isRepeatExecution Then
+        MsgBox n & " Counter BAB berhasil dipasang." & vbCrLf & _
+               "(Jika 0, counter sudah pernah dipasang sebelumnya)", vbInformation, "Counter BAB Erzysh"
+    End If
 End Sub
 
 ' ==============================================================================
@@ -65,7 +67,7 @@ Sub SisipCaptionGambar()
     If isRepeatExecution Then
         judul = "Judul gambar"
     Else
-        judul = InputBox("Masukkan Judul Gambar (atau biarkan kosong untuk diedit langsung):", "Caption Gambar", "Judul gambar")
+        judul = InputBox("Masukkan Judul Gambar (atau biarkan default untuk langsung diedit):", "Caption Gambar", "Judul gambar")
         If StrPtr(judul) = 0 Then Exit Sub
         If Len(Trim$(judul)) = 0 Then judul = "Judul gambar"
     End If
@@ -81,7 +83,7 @@ Sub SisipCaptionTabel()
     If isRepeatExecution Then
         judul = "Judul tabel"
     Else
-        judul = InputBox("Masukkan Judul Tabel (atau biarkan kosong untuk diedit langsung):", "Caption Tabel", "Judul tabel")
+        judul = InputBox("Masukkan Judul Tabel (atau biarkan default untuk langsung diedit):", "Caption Tabel", "Judul tabel")
         If StrPtr(judul) = 0 Then Exit Sub
         If Len(Trim$(judul)) = 0 Then judul = "Judul tabel"
     End If
@@ -93,23 +95,19 @@ Sub SisipCaptionPersamaan()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "SisipCaptionPersamaan"
     
-    Dim selRng As Range
-    Set selRng = Selection.Range
-    
-    ' Format: ( [Bab].[Persamaan] )
-    selRng.Text = "("
-    selRng.Collapse wdCollapseEnd
-    ActiveDocument.Fields.Add selRng, wdFieldEmpty, "SEQ Bab \c", False
-    
-    Set selRng = Selection.Range
-    selRng.Collapse wdCollapseEnd
-    selRng.Text = "."
-    selRng.Collapse wdCollapseEnd
-    ActiveDocument.Fields.Add selRng, wdFieldEmpty, "SEQ Persamaan \s 1", False
-    
-    Set selRng = Selection.Range
-    selRng.Collapse wdCollapseEnd
-    selRng.Text = ")"
+    With Selection
+        .ParagraphFormat.Alignment = wdAlignParagraphRight
+        .Font.Name = "Times New Roman"
+        .Font.Bold = False
+        .Font.Italic = False
+        .TypeText "("
+        .Fields.Add Range:=Selection.Range, Type:=wdFieldEmpty, Text:="SEQ Bab \c", PreserveFormatting:=False
+        .Collapse wdCollapseEnd
+        .TypeText "."
+        .Fields.Add Range:=Selection.Range, Type:=wdFieldEmpty, Text:="SEQ Persamaan \s 1", PreserveFormatting:=False
+        .Collapse wdCollapseEnd
+        .TypeText ")"
+    End With
 End Sub
 
 Sub SisipCaptionSumber()
@@ -125,66 +123,90 @@ Sub SisipCaptionSumber()
         If Len(Trim$(teksSumber)) = 0 Then teksSumber = "Penulis, " & Year(Date)
     End If
     
-    Dim selRng As Range
-    Set selRng = Selection.Range
-    
     ' Format: (Sumber: [teksSumber])
     ' Tanda kurung tegak, "Sumber: " miring, isi teks tegak
-    selRng.ParagraphFormat.Alignment = wdAlignParagraphCenter
-    
-    selRng.Text = "("
-    selRng.Font.Italic = False
-    selRng.Collapse wdCollapseEnd
-    
-    selRng.Text = "Sumber: "
-    selRng.Font.Italic = True
-    selRng.Collapse wdCollapseEnd
-    
-    selRng.Text = teksSumber & ")"
-    selRng.Font.Italic = False
+    With Selection
+        .ParagraphFormat.Alignment = wdAlignParagraphCenter
+        .Font.Name = "Times New Roman"
+        .Font.Size = 10
+        .Font.Bold = False
+        .Font.Italic = False
+        .TypeText "("
+        .Font.Italic = True
+        .TypeText "Sumber: "
+        .Font.Italic = False
+        .TypeText teksSumber & ")"
+    End With
 End Sub
 
 Private Sub SisipCaptionBab(ByVal labelName As String, ByVal seqName As String, ByVal judul As String)
-    Dim selRng As Range
-    Set selRng = Selection.Range
-    
-    ' Pastikan paragraf rata tengah
-    selRng.ParagraphFormat.Alignment = wdAlignParagraphCenter
-    
-    ' 1. Label Teks (Tebal)
-    selRng.Text = labelName & " "
-    selRng.Font.Bold = True
-    selRng.Font.Italic = False
-    selRng.Collapse wdCollapseEnd
-    
-    ' 2. Field SEQ Bab
-    ActiveDocument.Fields.Add selRng, wdFieldEmpty, "SEQ Bab \c", False
-    
-    ' 3. Tanda Titik Pemisah
-    Set selRng = Selection.Range
-    selRng.Collapse wdCollapseEnd
-    selRng.Text = "."
-    selRng.Font.Bold = True
-    selRng.Collapse wdCollapseEnd
-    
-    ' 4. Field SEQ Item
-    ActiveDocument.Fields.Add selRng, wdFieldEmpty, "SEQ " & seqName & " \s 1", False
-    
-    ' 5. Spasi dan Judul (Font Reguler)
-    Set selRng = Selection.Range
-    selRng.Collapse wdCollapseEnd
-    selRng.Text = " " & judul
-    selRng.Font.Bold = False
-    selRng.Font.Italic = False
-    
-    ' Seleksi judul agar user bisa langsung mengetik judul baru jika diinginkan
-    Dim titleRng As Range
-    Set titleRng = ActiveDocument.Range(selRng.Start + 1, selRng.End)
-    titleRng.Select
+    Dim startPos As Long, titleStart As Long
+    startPos = Selection.Start
+
+    With Selection
+        .ParagraphFormat.Alignment = wdAlignParagraphCenter
+        .Font.Name = "Times New Roman"
+        .Font.Size = 11
+        .Font.Bold = True
+        .Font.Italic = False
+        .TypeText labelName & " "
+        
+        .Fields.Add Range:=Selection.Range, Type:=wdFieldEmpty, Text:="SEQ Bab \c", PreserveFormatting:=False
+        .Collapse wdCollapseEnd
+        
+        .Font.Bold = True
+        .TypeText "."
+        
+        .Fields.Add Range:=Selection.Range, Type:=wdFieldEmpty, Text:="SEQ " & seqName & " \s 1", PreserveFormatting:=False
+        .Collapse wdCollapseEnd
+        
+        titleStart = Selection.End + 1
+        .Font.Bold = False
+        .Font.Italic = False
+        .TypeText " " & judul
+    End With
+
+    ' Seleksi judul agar user dapat langsung mengetik judul baru dengan mudah
+    On Error Resume Next
+    ActiveDocument.Range(titleStart, Selection.End).Select
+    On Error GoTo 0
 End Sub
 
 ' ==============================================================================
-' 3. REFRESH SEMUA FIELD & NOMOR DI SELURUH DOKUMEN
+' 3. CROSS-REFERENCE CAPTION HELPER
+' ==============================================================================
+Sub SisipCrossReferenceGambar()
+    If Documents.Count = 0 Then Exit Sub
+    CatatMacroTerakhir "SisipCrossReferenceGambar"
+
+    Dim refNum As String
+    If isRepeatExecution Then
+        refNum = "1.1"
+    Else
+        refNum = InputBox("Masukkan nomor Gambar yang dirujuk (contoh: 2.1 atau 3.4):", "Rujukan Gambar", "1.1")
+        If StrPtr(refNum) = 0 Or Len(Trim$(refNum)) = 0 Then Exit Sub
+    End If
+
+    Selection.TypeText "Gambar " & Trim$(refNum)
+End Sub
+
+Sub SisipCrossReferenceTabel()
+    If Documents.Count = 0 Then Exit Sub
+    CatatMacroTerakhir "SisipCrossReferenceTabel"
+
+    Dim refNum As String
+    If isRepeatExecution Then
+        refNum = "1.1"
+    Else
+        refNum = InputBox("Masukkan nomor Tabel yang dirujuk (contoh: 2.1 atau 4.2):", "Rujukan Tabel", "1.1")
+        If StrPtr(refNum) = 0 Or Len(Trim$(refNum)) = 0 Then Exit Sub
+    End If
+
+    Selection.TypeText "Tabel " & Trim$(refNum)
+End Sub
+
+' ==============================================================================
+' 4. REFRESH SEMUA FIELD & NOMOR DI SELURUH DOKUMEN
 ' ==============================================================================
 Sub UpdateSemuaNomorDokumen()
     If Documents.Count = 0 Then Exit Sub
@@ -224,5 +246,7 @@ Sub UpdateSemuaNomorDokumen()
 
     Application.ScreenUpdating = True
     
-    MsgBox "Semua field, counter BAB, nomor Gambar/Tabel, Daftar Isi, dan Daftar Tabel berhasil diperbarui!", vbInformation, "Nomor Diperbarui"
+    If Not isRepeatExecution Then
+        MsgBox "Semua field, counter BAB, nomor Gambar/Tabel, Daftar Isi, dan Daftar Tabel berhasil diperbarui!", vbInformation, "Nomor Diperbarui"
+    End If
 End Sub

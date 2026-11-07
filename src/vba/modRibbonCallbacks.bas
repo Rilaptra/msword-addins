@@ -15,6 +15,18 @@ Public Sub OnRibbonButtonClick(control As Object)
         Case "btnRepeat": UlangiMacroTerakhir
         Case "btnHotkeys": PasangSemuaHotkeySekaligus
         
+        ' Group: Template Skripsi
+        Case "btnTemplateFull": BuatTemplateSkripsiLengkap
+        Case "btnCoverThesis": BuatCoverSkripsi
+        Case "btnApprovalSheet": BuatHalamanPengesahan
+        Case "btnAutoTOC": BuatDaftarIsiOtomatis
+
+        ' Group: Style & Heading
+        Case "btnHeading1": FormatHeading1Bab
+        Case "btnHeading2": FormatHeading2SubBab
+        Case "btnHeading3": FormatHeading3SubSubBab
+        Case "btnStdStyles": StandarisasiSemuaStyleDokumen
+        
         ' Group: Tables
         Case "btnTableBJ41": FormatTabelTeknik
         Case "btnTableAPA": FormatTabelAPA
@@ -23,8 +35,8 @@ Public Sub OnRibbonButtonClick(control As Object)
         Case "btnTableZebra": TambahZebraShadingTabel
         
         ' Group: Equations & LaTeX
-        Case "btnEqFormat": FormatEquationTNR
         Case "btnEqLatex": ConvertLatexMarkdown
+        Case "btnEqFormat": FormatEquationTNR
         Case "btnEqNumber": NomoriPersamaanTepiKanan
         
         ' Group: Typography & Layout
@@ -40,12 +52,16 @@ Public Sub OnRibbonButtonClick(control As Object)
         Case "btnCapTab": SisipCaptionTabel
         Case "btnCapEq": SisipCaptionPersamaan
         Case "btnCapSum": SisipCaptionSumber
+        Case "btnRefFig": SisipCrossReferenceGambar
+        Case "btnRefTab": SisipCrossReferenceTabel
         Case "btnUpdateFields": UpdateSemuaNomorDokumen
         
         ' Group: AI Copilot
         Case "btnAIPolish": AICopilotPolesAkademik
         Case "btnAILatex": AICopilotTeksKeLatex
         Case "btnAITranslate": AICopilotTerjemahkanAbstrak
+        Case "btnAIProofread": AICopilotPeriksaTataBahasa
+        Case "btnAIAbstract": AICopilotGenerateAbstrak
         Case "btnAIApiKey": AICopilotAturApiKey
         
         ' Group: System & License

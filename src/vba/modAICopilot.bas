@@ -3,7 +3,8 @@ Option Explicit
 
 ' ==============================================================================
 '  ERZYSH AI COPILOT - GOOGLE GEMINI 3.5 FLASH LITE ENGINE
-'  Provides academic polishing, text-to-LaTeX conversion, and abstract translation.
+'  Provides academic polishing, text-to-LaTeX conversion, abstract translation,
+'  grammar/typo proofreading, and structured abstract generation.
 '  Secured: Exclusive to Owner (Rilaptra) or Pro License.
 ' ==============================================================================
 
@@ -101,7 +102,7 @@ Sub AICopilotTeksKeLatex()
     prompt = "Convert the following description into a valid LaTeX mathematical formula. " & _
              "Rules: " & _
              "1. Output ONLY the raw LaTeX formula enclosed in $$ ... $$. " & _
-             "2. Use standard symbols (e.g. \sigma, \tau, \frac, \sqrt, \int). " & _
+             "2. Use standard symbols (e.g. \sigma, \tau, \frac, \sqrt, \int, \sum, \le, \ge). " & _
              "3. Do NOT include any explanations, greetings, or markdown codeblocks." & vbCrLf & vbCrLf & _
              "Description: " & inputDesc
 
@@ -187,7 +188,112 @@ Sub AICopilotTerjemahkanAbstrak()
 End Sub
 
 ' ==============================================================================
-' 4. API KEY & CONFIGURATION
+' 4. AI PROOFREADER & TYPO DETECTOR
+' ==============================================================================
+Sub AICopilotPeriksaTataBahasa()
+    If Not CheckFeatureAccess("AI Copilot Koreksi Tata Bahasa") Then Exit Sub
+    If Documents.Count = 0 Then Exit Sub
+    CatatMacroTerakhir "AICopilotPeriksaTataBahasa"
+
+    Dim targetRng As Range
+    If Selection.Type <> wdSelectionIP And Selection.End > Selection.Start Then
+        Set targetRng = Selection.Range
+    Else
+        Set targetRng = Selection.Paragraphs(1).Range
+    End If
+
+    Dim srcText As String
+    srcText = Trim$(targetRng.Text)
+    If Len(srcText) = 0 Then
+        MsgBox "Silakan blok paragraf yang ingin diperiksa tata bahasa dan salah ketiknya (typo)!", vbExclamation, "AI Proofreader"
+        Exit Sub
+    End If
+
+    Dim apiKey As String
+    apiKey = GetGeminiApiKey(True)
+    If Len(apiKey) = 0 Then Exit Sub
+
+    StatusBar = "Erzysh AI Copilot: Memeriksa tata bahasa dan ejaan ilmiah..."
+
+    Dim prompt As String
+    prompt = "You are a proofreader for high-impact academic scientific journals. " & _
+             "Proofread the following text for spelling errors (typos), punctuation, grammatical mistakes, and unnatural phrasing. " & _
+             "Preserve technical jargon, numbers, citations, and mathematical formulas verbatim. " & _
+             "Provide: " & vbCrLf & _
+             "1. Corrected version." & vbCrLf & _
+             "2. Bullet list of key corrections made." & vbCrLf & _
+             "Text to proofread:" & vbCrLf & srcText
+
+    Dim proofResult As String
+    proofResult = Trim$(CallGeminiAPI(apiKey, prompt))
+    StatusBar = ""
+
+    If Len(proofResult) = 0 Then
+        MsgBox "Gagal melakukan pemeriksaan dokumen oleh AI.", vbCritical, "AI Error"
+        Exit Sub
+    End If
+
+    MsgBox proofResult, vbInformation, "Hasil AI Proofreading"
+End Sub
+
+' ==============================================================================
+' 5. AI STRUCTURED ABSTRACT GENERATOR
+' ==============================================================================
+Sub AICopilotGenerateAbstrak()
+    If Not CheckFeatureAccess("AI Generator Abstrak") Then Exit Sub
+    If Documents.Count = 0 Then Exit Sub
+    CatatMacroTerakhir "AICopilotGenerateAbstrak"
+
+    Dim targetRng As Range
+    If Selection.Type <> wdSelectionIP And Selection.End > Selection.Start Then
+        Set targetRng = Selection.Range
+    Else
+        Set targetRng = ActiveDocument.Content
+    End If
+
+    Dim srcText As String
+    srcText = Left$(Trim$(targetRng.Text), 15000)
+    If Len(srcText) < 100 Then
+        MsgBox "Teks dokumen terlalu pendek untuk digenerate abstrak! Silakan blok bagian isi skripsi / latar belakang dan hasil.", vbExclamation, "AI Abstrak"
+        Exit Sub
+    End If
+
+    Dim apiKey As String
+    apiKey = GetGeminiApiKey(True)
+    If Len(apiKey) = 0 Then Exit Sub
+
+    StatusBar = "Erzysh AI Copilot: Menyusun abstrak terstruktur skripsi..."
+
+    Dim prompt As String
+    prompt = "Based on the provided thesis excerpt, write a professional, structured academic abstract in Indonesian (approximately 200-250 words) followed by 5 relevant keywords. " & _
+             "Structure must cover: Background & Problem, Objective, Methodology & Testing, Key Results & Quantified Findings, and Conclusion. " & _
+             "Format: " & vbCrLf & _
+             "ABSTRAK" & vbCrLf & _
+             "[Abstract paragraph]" & vbCrLf & _
+             "Kata Kunci: [5 keywords]" & vbCrLf & vbCrLf & _
+             "Excerpt:" & vbCrLf & srcText
+
+    Dim abstractResult As String
+    abstractResult = Trim$(CallGeminiAPI(apiKey, prompt))
+    StatusBar = ""
+
+    If Len(abstractResult) = 0 Then
+        MsgBox "Gagal menyusun abstrak dari AI.", vbCritical, "AI Error"
+        Exit Sub
+    End If
+
+    Dim msg As String
+    msg = "HASIL DRAFT ABSTRAK AKADEMIK:" & vbCrLf & vbCrLf & _
+          abstractResult & vbCrLf & vbCrLf & _
+          "Sisipkan draft abstrak ini pada posisi kursor saat ini?"
+
+    If MsgBox(msg, vbQuestion + vbYesNo, "Draft Abstrak Selesai") = vbYes Then
+        Selection.TypeText vbCrLf & abstractResult & vbCrLf
+    End If
+End Sub
+
+' ==============================================================================
+' 6. API KEY & CONFIGURATION WITH AUTO-DISCOVERY
 ' ==============================================================================
 Public Function GetGeminiApiKey(Optional ByVal promptIfMissing As Boolean = True) As String
     ' 1. Check Registry
@@ -199,7 +305,15 @@ Public Function GetGeminiApiKey(Optional ByVal promptIfMissing As Boolean = True
         k = Trim$(Environ$("GEMINI_API_KEY"))
     End If
     
-    ' 3. Prompt user if missing
+    ' 3. Auto-Discovery from Erzysh project .env.local if present on developer machine
+    If Len(k) = 0 Then
+        k = DiscoverApiKeyFromLocalEnv()
+        If Len(k) > 0 Then
+            SaveSetting "ErzyshVBA", "AICopilot", "ApiKey", k
+        End If
+    End If
+    
+    ' 4. Prompt user if missing
     If Len(k) = 0 And promptIfMissing Then
         k = InputBox("Masukkan Google AI Studio Gemini API Key Anda:" & vbCrLf & _
                      "(Dapat diperoleh gratis dari https://aistudio.google.com/)", _
@@ -212,6 +326,34 @@ Public Function GetGeminiApiKey(Optional ByVal promptIfMissing As Boolean = True
     End If
     
     GetGeminiApiKey = k
+End Function
+
+Private Function DiscoverApiKeyFromLocalEnv() As String
+    On Error Resume Next
+    Dim envPath As String
+    envPath = "C:\SHEVA\Project\erzysh\.env.local"
+    
+    Dim fso As Object
+    Set fso = CreateObject("Scripting.FileSystemObject")
+    If Not fso.FileExists(envPath) Then Exit Function
+    
+    Dim fileStream As Object
+    Set fileStream = fso.OpenTextFile(envPath, 1) ' ForReading
+    Dim lineStr As String
+    
+    Do While Not fileStream.AtEndOfStream
+        lineStr = Trim$(fileStream.ReadLine)
+        If InStr(1, lineStr, "GEMINI_API_KEY=", vbTextCompare) = 1 Then
+            Dim keyVal As String
+            keyVal = Mid$(lineStr, 16)
+            keyVal = Replace(keyVal, """", "")
+            keyVal = Replace(keyVal, "'", "")
+            DiscoverApiKeyFromLocalEnv = Trim$(keyVal)
+            fileStream.Close
+            Exit Function
+        End If
+    Loop
+    fileStream.Close
 End Function
 
 Sub AICopilotAturApiKey()
@@ -229,7 +371,7 @@ Sub AICopilotAturApiKey()
 End Sub
 
 ' ==============================================================================
-' 5. LOW-LEVEL HTTP CALL TO GEMINI REST API
+' 7. LOW-LEVEL HTTP CALL TO GEMINI REST API
 ' ==============================================================================
 Private Function CallGeminiAPI(ByVal apiKey As String, ByVal promptText As String) As String
     On Error GoTo CatchErr
@@ -257,7 +399,7 @@ Private Function CallGeminiAPI(ByVal apiKey As String, ByVal promptText As Strin
     If http.Status = 200 Then
         CallGeminiAPI = ExtractGeminiResponseText(http.responseText)
     Else
-        ' Try fallback model if 3.5 flash lite is unavailable or returned 404
+        ' Try fallback model if default model is unavailable
         If modelName <> FALLBACK_GEMINI_MODEL Then
             url = "https://generativelanguage.googleapis.com/v1beta/models/" & FALLBACK_GEMINI_MODEL & ":generateContent?key=" & apiKey
             http.Open "POST", url, False
@@ -292,8 +434,7 @@ End Function
 
 Private Function ExtractGeminiResponseText(ByVal json As String) As String
     On Error Resume Next
-    ' Look for "text": "..." in JSON candidate response
-    Dim p1 As Long, p2 As Long
+    Dim p1 As Long
     p1 = InStr(json, """text"": """)
     If p1 = 0 Then
         p1 = InStr(json, """text"":""")
@@ -303,25 +444,41 @@ Private Function ExtractGeminiResponseText(ByVal json As String) As String
     End If
     
     Dim i As Long, ch As String, isEscaped As Boolean, outStr As String
-    For i = p1 To Len(json)
+    Dim hexCode As String
+    
+    i = p1
+    Do While i <= Len(json)
         ch = Mid$(json, i, 1)
         If isEscaped Then
             Select Case ch
                 Case "n": outStr = outStr & vbCrLf
                 Case "t": outStr = outStr & vbTab
+                Case "r": ' skip carriage return
                 Case "\": outStr = outStr & "\"
                 Case """": outStr = outStr & """"
-                Case Else: outStr = outStr & ch
+                Case "/": outStr = outStr & "/"
+                Case "u"
+                    ' Handle \uXXXX unicode sequences
+                    If i + 4 <= Len(json) Then
+                        hexCode = Mid$(json, i + 1, 4)
+                        outStr = outStr & ChrW(CLng("&H" & hexCode))
+                        i = i + 4
+                    Else
+                        outStr = outStr & "u"
+                    End If
+                Case Else
+                    outStr = outStr & ch
             End Select
             isEscaped = False
         ElseIf ch = "\" Then
             isEscaped = True
         ElseIf ch = """" Then
-            Exit For
+            Exit Do
         Else
             outStr = outStr & ch
         End If
-    Next i
+        i = i + 1
+    Loop
     
     ExtractGeminiResponseText = Trim$(outStr)
 End Function

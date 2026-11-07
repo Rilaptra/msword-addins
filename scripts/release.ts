@@ -53,13 +53,31 @@ const ui = {
 };
 
 // --- 🤖 AI RELEASE COPILOT ---
+function resolveApiKey(): string {
+  if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;
+  if (process.env.NEXT_PUBLIC_GEMINI_API_KEY) return process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+
+  // Auto-discover from user's primary repo at C:\SHEVA\Project\erzysh\.env.local
+  const envPath = "C:\\SHEVA\\Project\\erzysh\\.env.local";
+  try {
+    const proc = Bun.spawnSync(["powershell", "-NoProfile", "-Command", `if (Test-Path '${envPath}') { Get-Content '${envPath}' }`]);
+    const text = proc.stdout.toString();
+    const match = text.match(/GEMINI_API_KEY=["']?([^"'\r\n]+)/);
+    if (match && match[1]) {
+      return match[1].trim();
+    }
+  } catch {}
+
+  return "";
+}
+
 const AIManager = {
-  API_KEY: process.env.GEMINI_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY,
+  API_KEY: resolveApiKey(),
   MODEL: "gemini-3.5-flash-lite",
 
   async generateReleaseData(oldVersion: string, diff: string) {
     if (!this.API_KEY) {
-      ui.warn("No GEMINI_API_KEY found in environment. Using automated semantic fallback.");
+      ui.warn("No GEMINI_API_KEY found in environment or C:\\SHEVA\\Project\\erzysh\\.env.local. Using automated semantic fallback.");
       const parts = oldVersion.split(".").map(Number);
       parts[2] = (parts[2] || 0) + 1;
       const nextVer = parts.join(".");
@@ -85,7 +103,7 @@ const AIManager = {
       {"version": "x.y.z", "commitMessage": "commit msg here", "changelog": "## [x.y.z] - YYYY-MM-DD\\n\\n### ✨ Added\\n- ...\\n"}
 
       Diff:
-      ${cleanDiff || "Initial release with full feature suite."}
+      ${cleanDiff || "Full feature update for Erzysh VBA Tools."}
     `;
 
     try {

@@ -51,7 +51,7 @@ Sub UlangiMacroTerakhir()
     Dim lastMacro As String
     lastMacro = GetSetting("ErzyshVBA", "General", "LastMacro", "")
 
-    If Len(Trim(lastMacro)) = 0 Then
+    If Len(Trim$(lastMacro)) = 0 Then
         MsgBox "Belum ada riwayat macro yang dijalankan sebelumnya!", vbExclamation, "Repeat Macro (Ctrl+Shift+R)"
         Exit Sub
     End If
@@ -61,6 +61,18 @@ Sub UlangiMacroTerakhir()
     On Error GoTo ResetFlag
 
     Select Case lastMacro
+        ' Templates
+        Case "BuatTemplateSkripsiLengkap": BuatTemplateSkripsiLengkap
+        Case "BuatCoverSkripsi": BuatCoverSkripsi
+        Case "BuatHalamanPengesahan": BuatHalamanPengesahan
+        Case "BuatDaftarIsiOtomatis": BuatDaftarIsiOtomatis
+        
+        ' Heading & Styles
+        Case "FormatHeading1Bab": FormatHeading1Bab
+        Case "FormatHeading2SubBab": FormatHeading2SubBab
+        Case "FormatHeading3SubSubBab": FormatHeading3SubSubBab
+        Case "StandarisasiSemuaStyleDokumen": StandarisasiSemuaStyleDokumen
+
         ' Tables
         Case "FormatTabelTeknik": FormatTabelTeknik
         Case "FormatTabelAPA": FormatTabelAPA
@@ -86,12 +98,16 @@ Sub UlangiMacroTerakhir()
         Case "SisipCaptionTabel": SisipCaptionTabel
         Case "SisipCaptionPersamaan": SisipCaptionPersamaan
         Case "SisipCaptionSumber": SisipCaptionSumber
+        Case "SisipCrossReferenceGambar": SisipCrossReferenceGambar
+        Case "SisipCrossReferenceTabel": SisipCrossReferenceTabel
         Case "UpdateSemuaNomorDokumen": UpdateSemuaNomorDokumen
         
         ' AI Copilot
         Case "AICopilotPolesAkademik": AICopilotPolesAkademik
         Case "AICopilotTeksKeLatex": AICopilotTeksKeLatex
         Case "AICopilotTerjemahkanAbstrak": AICopilotTerjemahkanAbstrak
+        Case "AICopilotPeriksaTataBahasa": AICopilotPeriksaTataBahasa
+        Case "AICopilotGenerateAbstrak": AICopilotGenerateAbstrak
         
         ' System & Menu
         Case "ErzyshModMenu": ErzyshModMenu
@@ -105,10 +121,15 @@ Sub UlangiMacroTerakhir()
 
 ResetFlag:
     isRepeatExecution = False
-    If Err.Number <> 0 Then
+    If Err.Number <> 0 And Not isSilentExecution Then
         MsgBox "Gagal menjalankan ulang macro '" & lastMacro & "'." & vbCrLf & _
                "Error: " & Err.Description, vbExclamation, "Error Repeat Macro"
     End If
+End Sub
+
+Public Sub SetSilentMode(ByVal enableSilent As Boolean)
+    isSilentExecution = enableSilent
+    isRepeatExecution = enableSilent
 End Sub
 
 Public Sub CatatMacroTerakhir(ByVal namaMacro As String)

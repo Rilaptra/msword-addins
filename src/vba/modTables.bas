@@ -68,6 +68,7 @@ Sub FormatTabelTeknik()
 
     Application.ScreenUpdating = False
 
+    On Error Resume Next
     ' 3. Center the table container on page
     tbl.Rows.Alignment = wdAlignRowCenter
     tbl.Rows.AllowBreakAcrossPages = False
@@ -114,7 +115,7 @@ Sub FormatTabelTeknik()
     tbl.AutoFitBehavior wdAutoFitContent
     ActiveDocument.Repaginate
 
-    ' 8. Apply bottom border to the row before page split
+    ' 8. Apply bottom border to the row before page split (safe against non-uniform merged rows)
     For r = 1 To tbl.Rows.Count - 1
         If tbl.Rows(r).Range.Information(wdActiveEndPageNumber) <> _
            tbl.Rows(r + 1).Range.Information(wdActiveEndPageNumber) Then
@@ -124,6 +125,7 @@ Sub FormatTabelTeknik()
 
     ' 9. Apply bottom border to the last row of the table
     tbl.Rows(tbl.Rows.Count).Borders(wdBorderBottom).LineStyle = wdLineStyleSingle
+    On Error GoTo 0
 
     ' 10. Restore cursor state
     Selection.Collapse wdCollapseStart
@@ -148,6 +150,7 @@ Sub FormatTabelAPA()
 
     Application.ScreenUpdating = False
 
+    On Error Resume Next
     tbl.Rows.Alignment = wdAlignRowCenter
     tbl.Rows.AllowBreakAcrossPages = False
 
@@ -180,6 +183,7 @@ Sub FormatTabelAPA()
     End With
 
     tbl.AutoFitBehavior wdAutoFitContent
+    On Error GoTo 0
     Selection.Collapse wdCollapseStart
 
     Application.ScreenUpdating = True
@@ -201,10 +205,14 @@ Sub KunciBarisTabel()
     Dim tbl As Table
     Set tbl = Selection.Tables(1)
     
+    On Error Resume Next
     tbl.Rows.AllowBreakAcrossPages = False
     tbl.Rows(1).HeadingFormat = True
+    On Error GoTo 0
     
-    MsgBox "Baris tabel berhasil dikunci agar tidak terpotong halaman dan judul akan berulang otomatis jika bersambung.", vbInformation, "Tabel Dikunci"
+    If Not isRepeatExecution Then
+        MsgBox "Baris tabel berhasil dikunci agar tidak terpotong halaman dan judul akan berulang otomatis jika bersambung.", vbInformation, "Tabel Dikunci"
+    End If
 End Sub
 
 Sub AutoFitTabelLebarHalaman()
@@ -233,6 +241,7 @@ Sub TambahZebraShadingTabel()
     Set tbl = Selection.Tables(1)
 
     Application.ScreenUpdating = False
+    On Error Resume Next
     For r = 2 To tbl.Rows.Count
         If r Mod 2 = 1 Then
             tbl.Rows(r).Shading.BackgroundPatternColor = RGB(245, 245, 247)
@@ -240,5 +249,6 @@ Sub TambahZebraShadingTabel()
             tbl.Rows(r).Shading.BackgroundPatternColor = wdColorAutomatic
         End If
     Next r
+    On Error GoTo 0
     Application.ScreenUpdating = True
 End Sub

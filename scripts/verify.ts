@@ -23,6 +23,8 @@ export async function runVerification(): Promise<boolean> {
   const requiredFiles = [
     "src/vba/modCore.bas",
     "src/vba/modSecurity.bas",
+    "src/vba/modTemplates.bas",
+    "src/vba/modStyles.bas",
     "src/vba/modTables.bas",
     "src/vba/modEquations.bas",
     "src/vba/modTypography.bas",
@@ -59,6 +61,8 @@ export async function runVerification(): Promise<boolean> {
   const vbaFiles = [
     "modCore.bas",
     "modSecurity.bas",
+    "modTemplates.bas",
+    "modStyles.bas",
     "modTables.bas",
     "modEquations.bas",
     "modTypography.bas",
@@ -101,12 +105,13 @@ export async function runVerification(): Promise<boolean> {
 }
 
 if (import.meta.main) {
-  const ok = await runVerification();
-  if (ok) {
-    success("All pre-release verification checks PASSED successfully! 🚀");
-    process.exit(0);
-  } else {
-    error("Verification FAILED. Fix issues above before proceeding.");
-    process.exit(1);
-  }
+  runVerification().then((ok) => {
+    if (ok) {
+      console.log("\n\x1b[32m[OK] All pre-release verification checks PASSED successfully! 🚀\x1b[0m\n");
+      process.exit(0);
+    } else {
+      console.log("\n\x1b[31m[FAILED] Verification checks failed. Fix the issues before release.\x1b[0m\n");
+      process.exit(1);
+    }
+  });
 }

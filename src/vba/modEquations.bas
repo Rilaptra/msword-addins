@@ -4,7 +4,7 @@ Option Explicit
 ' ==============================================================================
 '  ERZYSH EQUATION & LATEX CONVERSION ENGINE
 '  High-speed LaTeX parser, bidirectional font toggling (TNR <-> Cambria Math),
-'  matrix formatting, and equation numbering.
+'  matrix & piecewise cases formatting, and right-aligned equation numbering.
 ' ==============================================================================
 
 Private mathDictCache As Object
@@ -245,7 +245,7 @@ Sub FormatEquationTNR()
     Application.ScreenUpdating = True
 End Sub
 
-Private Sub ApplyEquationFont(ByVal eq As OMath, ByVal doc As Document, ByVal fontKey As String)
+Public Sub ApplyEquationFont(ByVal eq As OMath, ByVal doc As Document, ByVal fontKey As String)
     Dim defaultMathFont As String
     
     Select Case fontKey
@@ -289,7 +289,9 @@ Sub ConvertLatexMarkdown()
     If Selection.Type <> wdSelectionIP And Selection.End > Selection.Start Then
         Set targetRng = Selection.Range
         If Not HasLatexDelimiter(targetRng.Text) Then
-            MsgBox "Tidak ditemukan delimiter LaTeX ($...$, $$...$$, \(...\), \[...\]) pada teks yang diblok!", vbExclamation, "Info"
+            If Not isSilentExecution Then
+                MsgBox "Tidak ditemukan delimiter LaTeX ($...$, $$...$$, \(...\), \[...\]) pada teks yang diblok!", vbExclamation, "Info"
+            End If
             Exit Sub
         End If
     Else
@@ -297,7 +299,9 @@ Sub ConvertLatexMarkdown()
         If HasLatexDelimiter(Selection.Paragraphs(1).Range.Text) Then
             Set targetRng = Selection.Paragraphs(1).Range
         ElseIf HasLatexDelimiter(doc.Content.Text) Then
-            If MsgBox("Tidak ada teks yang diblok." & vbCrLf & _
+            If isRepeatExecution Or isSilentExecution Then
+                Set targetRng = doc.Content
+            ElseIf MsgBox("Tidak ada teks yang diblok." & vbCrLf & _
                       "Konversi seluruh LaTeX Markdown di dokumen ini?", _
                       vbQuestion + vbYesNo, "Konversi Seluruh Dokumen") = vbYes Then
                 Set targetRng = doc.Content
@@ -305,7 +309,9 @@ Sub ConvertLatexMarkdown()
                 Exit Sub
             End If
         Else
-            MsgBox "Tidak ditemukan delimiter LaTeX ($...$, $$...$$, \(...\), \[...\]) di dokumen ini!", vbExclamation, "Info"
+            If Not isSilentExecution Then
+                MsgBox "Tidak ditemukan delimiter LaTeX ($...$, $$...$$, \(...\), \[...\]) di dokumen ini!", vbExclamation, "Info"
+            End If
             Exit Sub
         End If
     End If
@@ -396,17 +402,61 @@ End Sub
 Private Sub InitCaches()
     If mathDictCache Is Nothing Then
         Set mathDictCache = CreateObject("Scripting.Dictionary")
+        On Error Resume Next
         Dim entry As OMathAutoCorrectEntry
         For Each entry In Application.OMathAutoCorrect.Entries
             If Not mathDictCache.exists(entry.Name) Then
                 mathDictCache.Add entry.Name, entry.Value
             End If
         Next entry
+        On Error GoTo 0
+
+        ' Built-in fallback mappings for standard LaTeX commands
+        AddDictIfMissing "\times", ChrW(215)
+        AddDictIfMissing "\cdot", ChrW(183)
+        AddDictIfMissing "\div", ChrW(247)
+        AddDictIfMissing "\pm", ChrW(177)
+        AddDictIfMissing "\mp", ChrW(8723)
+        AddDictIfMissing "\le", ChrW(8804)
+        AddDictIfMissing "\leq", ChrW(8804)
+        AddDictIfMissing "\ge", ChrW(8805)
+        AddDictIfMissing "\geq", ChrW(8805)
+        AddDictIfMissing "\ne", ChrW(8800)
+        AddDictIfMissing "\neq", ChrW(8800)
+        AddDictIfMissing "\approx", ChrW(8776)
+        AddDictIfMissing "\equiv", ChrW(8801)
+        AddDictIfMissing "\sim", ChrW(8764)
+        AddDictIfMissing "\partial", ChrW(8706)
+        AddDictIfMissing "\nabla", ChrW(8711)
+        AddDictIfMissing "\infty", ChrW(8734)
+        AddDictIfMissing "\alpha", ChrW(945)
+        AddDictIfMissing "\beta", ChrW(946)
+        AddDictIfMissing "\gamma", ChrW(947)
+        AddDictIfMissing "\delta", ChrW(948)
+        AddDictIfMissing "\epsilon", ChrW(949)
+        AddDictIfMissing "\theta", ChrW(952)
+        AddDictIfMissing "\lambda", ChrW(955)
+        AddDictIfMissing "\mu", ChrW(956)
+        AddDictIfMissing "\pi", ChrW(960)
+        AddDictIfMissing "\rho", ChrW(961)
+        AddDictIfMissing "\sigma", ChrW(963)
+        AddDictIfMissing "\tau", ChrW(964)
+        AddDictIfMissing "\phi", ChrW(966)
+        AddDictIfMissing "\omega", ChrW(969)
+        AddDictIfMissing "\Delta", ChrW(916)
+        AddDictIfMissing "\Sigma", ChrW(931)
+        AddDictIfMissing "\Omega", ChrW(937)
     End If
     
     If regExCache Is Nothing Then
         Set regExCache = CreateObject("VBScript.RegExp")
         regExCache.Global = True
+    End If
+End Sub
+
+Private Sub AddDictIfMissing(ByVal k As String, ByVal v As String)
+    If Not mathDictCache.exists(k) Then
+        mathDictCache.Add k, v
     End If
 End Sub
 
@@ -416,98 +466,90 @@ Private Sub ProcessLatexInRange(ByVal doc As Document, ByVal startPosLimit As Lo
     Dim eqRng As Range
     Dim startPos As Long, innerStart As Long
     Dim rawLatex As String, cleanLinear As String
-    Dim reachedEnd As Boolean
     Dim isSoloInParagraph As Boolean
     Dim paraText As String
     Dim isValidBlock As Boolean
+    Dim loopGuard As Long
     
-    If startPosLimit >= endLimitRng.Start Then Exit Sub
-    Set searchRng = doc.Range(startPosLimit, endLimitRng.Start)
-    
-    With searchRng.Find
-        .ClearFormatting
-        .Text = openDelim
-        .Forward = True
-        .Wrap = wdFindStop
-        .MatchCase = False
-        .MatchWildcards = False
+    Do While True
+        loopGuard = loopGuard + 1
+        If loopGuard > 1000 Then Exit Do ' Safety breaker
         
-        Do While .Execute
-            If searchRng.End > endLimitRng.Start Then Exit Do
+        If startPosLimit >= endLimitRng.Start Then Exit Do
+        Set searchRng = doc.Range(startPosLimit, endLimitRng.Start)
+        
+        With searchRng.Find
+            .ClearFormatting
+            .Text = openDelim
+            .Forward = True
+            .Wrap = wdFindStop
+            .MatchCase = False
+            .MatchWildcards = False
+            If Not .Execute Then Exit Do
+        End With
+        
+        If searchRng.End > endLimitRng.Start Then Exit Do
+        startPos = searchRng.Start
+        innerStart = searchRng.End
+        If innerStart >= endLimitRng.Start Then Exit Do
+        
+        Set endRng = doc.Range(innerStart, endLimitRng.Start)
+        With endRng.Find
+            .ClearFormatting
+            .Text = closeDelim
+            .Forward = True
+            .Wrap = wdFindStop
+            .MatchWildcards = False
+            If Not .Execute Then Exit Do
+        End With
+        
+        If endRng.End > endLimitRng.Start Then Exit Do
+        rawLatex = doc.Range(innerStart, endRng.Start).Text
+        
+        If allowMultiline Then
+            isValidBlock = (Len(Trim$(Replace(Replace(rawLatex, vbCr, ""), vbLf, ""))) > 0)
+        Else
+            isValidBlock = (Len(Trim$(rawLatex)) > 0 And InStr(rawLatex, vbCr) = 0)
+        End If
+        
+        Set eqRng = doc.Range(startPos, endRng.End)
+        
+        If isValidBlock And eqRng.OMaths.Count = 0 Then
+            cleanLinear = LatexToLinearFast(rawLatex)
+            eqRng.Text = cleanLinear
             
-            startPos = searchRng.Start
-            innerStart = searchRng.End
-            If innerStart >= endLimitRng.Start Then Exit Do
-            
-            Set endRng = doc.Range(innerStart, endLimitRng.Start)
-            With endRng.Find
-                .ClearFormatting
-                .Text = closeDelim
-                .Forward = True
-                .Wrap = wdFindStop
-                .MatchWildcards = False
-            End With
-            
-            If endRng.Find.Execute Then
-                If endRng.End > endLimitRng.Start Then Exit Do
-                
-                rawLatex = doc.Range(innerStart, endRng.Start).Text
-                
-                If allowMultiline Then
-                    isValidBlock = (Len(Trim$(Replace(Replace(rawLatex, vbCr, ""), vbLf, ""))) > 0)
-                Else
-                    isValidBlock = (Len(Trim$(rawLatex)) > 0 And InStr(rawLatex, vbCr) = 0)
-                End If
-                
-                Set eqRng = doc.Range(startPos, endRng.End)
-                
-                If isValidBlock And eqRng.OMaths.Count = 0 Then
-                    reachedEnd = (endRng.End >= endLimitRng.Start)
-                    
-                    cleanLinear = LatexToLinearFast(rawLatex)
-                    eqRng.Text = cleanLinear
-                    
-                    If Not forceInline Then
-                        paraText = Replace(Replace(eqRng.Paragraphs(1).Range.Text, vbCr, ""), vbLf, "")
-                        isSoloInParagraph = (Len(Trim$(paraText)) = Len(Trim$(cleanLinear)))
-                    End If
-                    
-                    On Error Resume Next
-                    eqRng.Select
-                    Set eqRng = Selection.OMaths.Add(Selection.Range)
-                    
-                    If Err.Number = 0 And Selection.OMaths.Count > 0 Then
-                        Selection.OMaths.BuildUp
-                        
-                        If forceInline Or Not isSoloInParagraph Then
-                            Selection.OMaths(1).Type = wdOMathInline
-                        Else
-                            Selection.OMaths(1).Type = wdOMathDisplay
-                        End If
-                        
-                        Set eqRng = Selection.OMaths(1).Range
-                    End If
-                    Err.Clear
-                    On Error GoTo CleanUpLoop
-                    
-                    If reachedEnd Or eqRng.End >= endLimitRng.Start Then
-                        endLimitRng.SetRange eqRng.End, eqRng.End
-                        Exit Do
-                    Else
-                        searchRng.SetRange eqRng.End, endLimitRng.Start
-                    End If
-                Else
-                    searchRng.SetRange innerStart, endLimitRng.Start
-                End If
-            Else
-                Exit Do
+            If Not forceInline Then
+                paraText = Replace(Replace(eqRng.Paragraphs(1).Range.Text, vbCr, ""), vbLf, "")
+                isSoloInParagraph = (Len(Trim$(paraText)) = Len(Trim$(cleanLinear)))
             End If
-        Loop
-    End With
-CleanUpLoop:
+            
+            On Error Resume Next
+            eqRng.Select
+            Set eqRng = Selection.OMaths.Add(Selection.Range)
+            
+            If Err.Number = 0 And Selection.OMaths.Count > 0 Then
+                Selection.OMaths.BuildUp
+                
+                If forceInline Or Not isSoloInParagraph Then
+                    Selection.OMaths(1).Type = wdOMathInline
+                Else
+                    Selection.OMaths(1).Type = wdOMathDisplay
+                End If
+                
+                Set eqRng = Selection.OMaths(1).Range
+            End If
+            Err.Clear
+            On Error GoTo 0
+            
+            startPosLimit = eqRng.End
+        Else
+            startPosLimit = innerStart
+        End If
+    Loop
 End Sub
 
 Public Function LatexToLinearFast(ByVal tex As String) As String
+    InitCaches
     If InStr(tex, vbCr) > 0 Or InStr(tex, vbLf) > 0 Then
         tex = Replace(tex, vbCrLf, " ")
         tex = Replace(tex, vbCr, " ")
@@ -519,8 +561,7 @@ Public Function LatexToLinearFast(ByVal tex As String) As String
         tex = Replace(tex, "\left", "")
         tex = Replace(tex, "\right", "")
         
-        ' 1. Matrices support
-        ' \begin{matrix} a & b \\ c & d \end{matrix} -> \matrix(a&b@c&d)
+        ' 1. Matrices and Piecewise Cases support
         If InStr(tex, "\begin{matrix}") > 0 Then
             tex = Replace(tex, "\begin{matrix}", "\matrix(")
             tex = Replace(tex, "\end{matrix}", ")")
@@ -534,6 +575,11 @@ Public Function LatexToLinearFast(ByVal tex As String) As String
         If InStr(tex, "\begin{bmatrix}") > 0 Then
             tex = Replace(tex, "\begin{bmatrix}", "[\matrix(")
             tex = Replace(tex, "\end{bmatrix}", "]")
+            tex = Replace(tex, "\\", "@")
+        End If
+        If InStr(tex, "\begin{cases}") > 0 Then
+            tex = Replace(tex, "\begin{cases}", "{\eqarray(")
+            tex = Replace(tex, "\end{cases}", ")")
             tex = Replace(tex, "\\", "@")
         End If
         
@@ -622,9 +668,12 @@ Sub NomoriPersamaanTepiKanan()
     ' Pastikan Display mode
     eq.Type = wdOMathDisplay
     
+    Dim doc As Document
+    Set doc = ActiveDocument
+    
     ' Dapatkan batas margin kanan halaman
     Dim rightMarginPt As Single
-    rightMarginPt = ActiveDocument.PageSetup.PageWidth - ActiveDocument.PageSetup.RightMargin - ActiveDocument.PageSetup.LeftMargin
+    rightMarginPt = doc.PageSetup.PageWidth - doc.PageSetup.RightMargin - doc.PageSetup.LeftMargin
     
     ' Atur tab stop kanan di tepi batas margin
     Dim para As Paragraph
@@ -632,24 +681,33 @@ Sub NomoriPersamaanTepiKanan()
     para.TabStops.ClearAll
     para.TabStops.Add Position:=rightMarginPt, Alignment:=wdAlignTabRight, Leader:=wdTabLeaderSpaces
     
-    ' Pindahkan kursor ke ujung paragraf equation, sisipkan Tab dan Nomor
-    Dim endRng As Range
-    Set endRng = eq.Range
-    endRng.Collapse wdCollapseEnd
-    
-    ' Cek apakah sudah ada nomor
-    If InStr(para.Range.Text, "#(") = 0 And InStr(para.Range.Text, vbTab) = 0 Then
-        endRng.InsertAfter vbTab & "#("
-        Dim numRng As Range
-        Set numRng = para.Range
-        numRng.Collapse wdCollapseEnd
-        numRng.MoveEnd wdCharacter, -1
+    ' Sisipkan nomor persamaan jika belum ada tab di paragraf
+    If InStr(para.Range.Text, vbTab) = 0 Then
+        Dim pRng As Range
+        Set pRng = para.Range
+        ' Exclude the trailing vbCr so number stays on the same line
+        pRng.MoveEnd wdCharacter, -1
+        pRng.Collapse wdCollapseEnd
         
-        ' Sisipkan Field Sequence Bab.Persamaan
-        ActiveDocument.Fields.Add numRng, wdFieldEmpty, "SEQ Persamaan \s 1", False
-        para.Range.InsertAfter ")"
+        pRng.InsertAfter vbTab & "("
+        pRng.Collapse wdCollapseEnd
+        doc.Fields.Add pRng, wdFieldEmpty, "SEQ Bab \c", False
+        
+        Set pRng = para.Range
+        pRng.MoveEnd wdCharacter, -1
+        pRng.Collapse wdCollapseEnd
+        pRng.InsertAfter "."
+        pRng.Collapse wdCollapseEnd
+        doc.Fields.Add pRng, wdFieldEmpty, "SEQ Persamaan \s 1", False
+        
+        Set pRng = para.Range
+        pRng.MoveEnd wdCharacter, -1
+        pRng.Collapse wdCollapseEnd
+        pRng.InsertAfter ")"
     End If
     
     eq.BuildUp
-    MsgBox "Penomoran persamaan di tepi kanan baris berhasil dipasang.", vbInformation, "Nomor Persamaan"
+    If Not isRepeatExecution Then
+        MsgBox "Penomoran persamaan di tepi kanan baris berhasil dipasang.", vbInformation, "Nomor Persamaan"
+    End If
 End Sub
