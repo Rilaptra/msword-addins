@@ -30,6 +30,7 @@ Public Sub OnRibbonButtonClick(control As Object)
         ' Group: Tables
         Case "btnTableBJ41": FormatTabelTeknik
         Case "btnTableAPA": FormatTabelAPA
+        Case "btnTableSpasi15": SetSpasiTabel15
         Case "btnTableAntiSplit": KunciBarisTabel
         Case "btnTableAutoFit": AutoFitTabelLebarHalaman
         Case "btnTableZebra": TambahZebraShadingTabel

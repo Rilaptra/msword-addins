@@ -20,17 +20,21 @@ Sub FormatTabelTeknik()
     ' Retrieve previously saved preferences from registry (persists across sessions)
     Dim savedFontSize As String
     Dim savedAlign As String
+    Dim savedLineSpacing As String
     savedFontSize = GetSetting("ErzyshVBA", "TableFormat", "FontSize", "11")
     savedAlign = GetSetting("ErzyshVBA", "TableFormat", "Alignment", "C")
+    savedLineSpacing = GetSetting("ErzyshVBA", "TableFormat", "LineSpacing", "1.5")
 
     Dim tableFontSize As Single
     Dim alignKey As String
+    Dim lineSpacingKey As String
 
     If isRepeatExecution Then
         ' Mode Repeat (Ctrl+Shift+R): Langsung pakai setting terakhir tanpa pop-up!
         tableFontSize = CSng(Val(savedFontSize))
         If tableFontSize <= 0 Or tableFontSize > 100 Then tableFontSize = 11
         alignKey = savedAlign
+        lineSpacingKey = savedLineSpacing
     Else
         ' Mode Normal: Tampilkan InputBox
         ' 1. Prompt for Font Size
@@ -57,6 +61,20 @@ Sub FormatTabelTeknik()
         alignKey = UCase$(Left$(Trim$(inputAlign), 1))
         If InStr("CJLK", alignKey) = 0 Or Len(alignKey) = 0 Then alignKey = savedAlign
         SaveSetting "ErzyshVBA", "TableFormat", "Alignment", alignKey
+
+        ' 3. Prompt for Line Spacing (1.5 = Spasi 1.5, 1.0 = Spasi Tunggal, 1.15 = Spasi 1.15, K = Keep)
+        Dim inputSpacing As String
+        inputSpacing = InputBox("Spasi Baris / Line Spacing Tabel:" & vbCrLf & _
+                                "1.5  = Spasi 1.5 (Rekomendasi Skripsi & Laporan)" & vbCrLf & _
+                                "1.0  = Spasi 1.0 (Single / Rapat)" & vbCrLf & _
+                                "1.15 = Spasi 1.15" & vbCrLf & _
+                                "K    = Keep (Pertahankan spasi saat ini)" & vbCrLf & vbCrLf & _
+                                "Pilihan saat ini (Enter untuk default " & savedLineSpacing & "):", "Line Spacing Tabel", savedLineSpacing)
+        If StrPtr(inputSpacing) = 0 Then Exit Sub ' Cancel pressed
+
+        lineSpacingKey = Trim$(inputSpacing)
+        If Len(lineSpacingKey) = 0 Then lineSpacingKey = savedLineSpacing
+        SaveSetting "ErzyshVBA", "TableFormat", "LineSpacing", lineSpacingKey
     End If
 
     ' Catat sebagai macro terakhir yang dijalankan
@@ -94,6 +112,28 @@ Sub FormatTabelTeknik()
             Case "L": .ParagraphFormat.Alignment = wdAlignParagraphLeft
             ' Case "K": Do not modify current paragraph alignment
         End Select
+
+        ' Apply line spacing based on choice (Default 1.5 baris)
+        Select Case Replace(lineSpacingKey, ",", ".")
+            Case "1.5"
+                .ParagraphFormat.LineSpacingRule = wdLineSpace1pt5
+                .ParagraphFormat.SpaceBefore = 0
+                .ParagraphFormat.SpaceAfter = 0
+            Case "1.0", "1"
+                .ParagraphFormat.LineSpacingRule = wdLineSpaceSingle
+                .ParagraphFormat.SpaceBefore = 0
+                .ParagraphFormat.SpaceAfter = 0
+            Case "1.15"
+                .ParagraphFormat.LineSpacingRule = wdLineSpaceMultiple
+                .ParagraphFormat.LineSpacing = LinesToPoints(1.15)
+                .ParagraphFormat.SpaceBefore = 0
+                .ParagraphFormat.SpaceAfter = 0
+            Case "2.0", "2"
+                .ParagraphFormat.LineSpacingRule = wdLineSpaceDouble
+                .ParagraphFormat.SpaceBefore = 0
+                .ParagraphFormat.SpaceAfter = 0
+            ' Case "K", "k": Pertahankan spasi baris saat ini
+        End Select
     End With
 
     ' 5. Format header row: Brown/Gold shading (BJ 41), bold font, and header always centered
@@ -102,6 +142,23 @@ Sub FormatTabelTeknik()
         .Shading.BackgroundPatternColor = RGB(224, 198, 121)
         .Font.Bold = True
         .ParagraphFormat.Alignment = wdAlignParagraphCenter
+        
+        ' Header line spacing
+        Select Case Replace(lineSpacingKey, ",", ".")
+            Case "1.5"
+                .ParagraphFormat.LineSpacingRule = wdLineSpace1pt5
+                .ParagraphFormat.SpaceBefore = 0
+                .ParagraphFormat.SpaceAfter = 0
+            Case "1.0", "1"
+                .ParagraphFormat.LineSpacingRule = wdLineSpaceSingle
+                .ParagraphFormat.SpaceBefore = 0
+                .ParagraphFormat.SpaceAfter = 0
+            Case "1.15"
+                .ParagraphFormat.LineSpacingRule = wdLineSpaceMultiple
+                .ParagraphFormat.LineSpacing = LinesToPoints(1.15)
+                .ParagraphFormat.SpaceBefore = 0
+                .ParagraphFormat.SpaceAfter = 0
+        End Select
     End With
 
     ' 6. Apply Header Borders (Single solid lines without .LineWidth)
@@ -154,7 +211,7 @@ Sub FormatTabelAPA()
     tbl.Rows.Alignment = wdAlignRowCenter
     tbl.Rows.AllowBreakAcrossPages = False
 
-    ' Clear all borders & shading
+    ' Clear all borders & shading, set 1.5 Line Spacing
     tbl.Select
     With Selection
         .Borders.Enable = False
@@ -164,12 +221,18 @@ Sub FormatTabelAPA()
         .Cells.BottomPadding = CentimetersToPoints(0.12)
         .Cells.LeftPadding = CentimetersToPoints(0.18)
         .Cells.RightPadding = CentimetersToPoints(0.18)
+        .ParagraphFormat.LineSpacingRule = wdLineSpace1pt5
+        .ParagraphFormat.SpaceBefore = 0
+        .ParagraphFormat.SpaceAfter = 0
     End With
 
-    ' Header Row: Top line & Bottom line, Bold
+    ' Header Row: Top line & Bottom line, Bold, 1.5 Line Spacing
     With tbl.Rows(1)
         .HeadingFormat = True
         .Range.Font.Bold = True
+        .Range.ParagraphFormat.LineSpacingRule = wdLineSpace1pt5
+        .Range.ParagraphFormat.SpaceBefore = 0
+        .Range.ParagraphFormat.SpaceAfter = 0
         .Borders(wdBorderTop).LineStyle = wdLineStyleSingle
         .Borders(wdBorderTop).LineWidth = wdLineWidth100
         .Borders(wdBorderBottom).LineStyle = wdLineStyleSingle
@@ -251,4 +314,58 @@ Sub TambahZebraShadingTabel()
     Next r
     On Error GoTo 0
     Application.ScreenUpdating = True
+End Sub
+
+Sub SetSpasiTabel15()
+    ' Mengubah seluruh teks dalam tabel aktif menjadi spasi 1.5 baris (0pt space before/after)
+    If Not Selection.Information(wdWithInTable) Then
+        MsgBox "Kursor harus berada di dalam tabel!", vbExclamation, "Spasi Tabel 1.5"
+        Exit Sub
+    End If
+
+    CatatMacroTerakhir "SetSpasiTabel15"
+
+    Dim tbl As Table
+    Set tbl = Selection.Tables(1)
+
+    Application.ScreenUpdating = False
+    tbl.Select
+    With Selection.ParagraphFormat
+        .LineSpacingRule = wdLineSpace1pt5
+        .SpaceBefore = 0
+        .SpaceAfter = 0
+    End With
+    Selection.Collapse wdCollapseStart
+    Application.ScreenUpdating = True
+
+    If Not isRepeatExecution And Not isSilentExecution Then
+        StatusBar = "Spasi baris tabel berhasil diubah menjadi 1.5 baris."
+    End If
+End Sub
+
+Sub SetSpasiTabel10()
+    ' Mengubah seluruh teks dalam tabel aktif menjadi spasi 1.0 (single)
+    If Not Selection.Information(wdWithInTable) Then
+        MsgBox "Kursor harus berada di dalam tabel!", vbExclamation, "Spasi Tabel 1.0"
+        Exit Sub
+    End If
+
+    CatatMacroTerakhir "SetSpasiTabel10"
+
+    Dim tbl As Table
+    Set tbl = Selection.Tables(1)
+
+    Application.ScreenUpdating = False
+    tbl.Select
+    With Selection.ParagraphFormat
+        .LineSpacingRule = wdLineSpaceSingle
+        .SpaceBefore = 0
+        .SpaceAfter = 0
+    End With
+    Selection.Collapse wdCollapseStart
+    Application.ScreenUpdating = True
+
+    If Not isRepeatExecution And Not isSilentExecution Then
+        StatusBar = "Spasi baris tabel berhasil diubah menjadi 1.0 baris."
+    End If
 End Sub

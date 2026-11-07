@@ -76,6 +76,8 @@ Sub UlangiMacroTerakhir()
         ' Tables
         Case "FormatTabelTeknik": FormatTabelTeknik
         Case "FormatTabelAPA": FormatTabelAPA
+        Case "SetSpasiTabel15": SetSpasiTabel15
+        Case "SetSpasiTabel10": SetSpasiTabel10
         Case "KunciBarisTabel": KunciBarisTabel
         Case "AutoFitTabelLebarHalaman": AutoFitTabelLebarHalaman
         Case "TambahZebraShadingTabel": TambahZebraShadingTabel
