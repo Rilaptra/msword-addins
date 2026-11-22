@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-11-22
+
+### ✨ Added
+- **Spasi 1.5 Baris pada Format Tabel**: Menambahkan opsi Line Spacing (default `1.5`, `1.0`, `1.15`, `2.0`, `K`) di `FormatTabelTeknik` (BJ 41) & `FormatTabelAPA`, serta macro instan `SetSpasiTabel15` / `SetSpasiTabel10` + tombol Ribbon `Spasi 1.5 Tabel`.
+- **Auto-Bind Hotkey saat Startup (`AutoExec`)**: Shortcut utama (`Ctrl+Shift+T/E/L/I/R/M/C/U/A/H`) kini otomatis aktif setiap Word dibuka tanpa perlu setup manual.
+
+### ⚡ Performance
+- **Optimasi Kecepatan Format Tabel**: Beralih ke direct object manipulation (`tbl.Range` & `tbl.TopPadding`), membungkus perubahan dalam single `UndoRecord`, mematikan background pagination sementara, dan melewati `Repaginate` + scan baris jika tabel berada dalam 1 halaman.
+
+### 🐛 Fixed
+- **Parser LaTeX Inside-Out**: Mendukung struktur bersarang hingga 15 pass, proteksi kurung kurawal literal (`\{`, `\}`), `\dfrac`/`\tfrac`, `\left.`/`\right.`, perintah spasi LaTeX, pembersihan marker sel tabel `Chr(7)`, serta perbaikan penutup kurung `\begin{bmatrix}` dan `\begin{cases}`.
+- **Konflik Hotkey `Normal.dotm`**: Binding hotkey kini menggunakan nama modul lengkap (`Module.Sub`) agar tidak bentrok dengan macro lokal.
+- **Locale-Safe Font Size**: Parsing ukuran font tersimpan menggunakan `IsNumeric` + `CSng` agar aman untuk pemisah desimal koma/titik.
+
 ## [1.0.0] - 2026-11-07
 
 ### ✨ Added
