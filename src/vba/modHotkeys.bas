@@ -6,61 +6,90 @@ Option Explicit
 '  Configures global keyboard shortcuts across Word (NormalTemplate).
 ' ==============================================================================
 
-Sub PasangSemuaHotkeySekaligus()
-    ' One-click setup: Automatically binds all main macros instantly
-    CustomizationContext = NormalTemplate
+Public Sub PasangHotkeySilent()
+    ' Dipanggil otomatis oleh AutoExec() agar hotkey langsung aktif tanpa setup manual
+    ' Menggunakan CustomizationContext = ThisDocument agar tidak mengotori Normal.dotm
+    On Error Resume Next
+    Dim wasSaved As Boolean
+    wasSaved = ThisDocument.Saved
 
+    CustomizationContext = ThisDocument
+    BindAllDefaultKeys
+
+    ThisDocument.Saved = wasSaved
+    On Error GoTo 0
+End Sub
+
+Private Sub BindAllDefaultKeys()
+    On Error Resume Next
+    ' Menggunakan nama modul lengkap (Module.Sub) agar tidak bentrok dengan Normal.dotm
     ' 1. Format Tabel BJ 41 -> Ctrl + Shift + T
-    KeyBindings.Add wdKeyCategoryMacro, "FormatTabelTeknik", _
+    KeyBindings.Add wdKeyCategoryMacro, "modTables.FormatTabelTeknik", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyT)
 
     ' 2. Format Equation (+ Auto LaTeX) -> Ctrl + Shift + E
-    KeyBindings.Add wdKeyCategoryMacro, "FormatEquationTNR", _
+    KeyBindings.Add wdKeyCategoryMacro, "modEquations.FormatEquationTNR", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyE)
 
     ' 3. Konversi Instan LaTeX Tanpa Prompt -> Ctrl + Shift + L
-    KeyBindings.Add wdKeyCategoryMacro, "ConvertLatexMarkdown", _
+    KeyBindings.Add wdKeyCategoryMacro, "modEquations.ConvertLatexMarkdown", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyL)
 
     ' 4. Format Indentasi Pintar -> Ctrl + Shift + I
-    KeyBindings.Add wdKeyCategoryMacro, "FormatIndentasiPintar", _
+    KeyBindings.Add wdKeyCategoryMacro, "modTypography.FormatIndentasiPintar", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyI)
 
     ' 5. Repeat Macro Terakhir (Ala AutoCAD) -> Ctrl + Shift + R
-    KeyBindings.Add wdKeyCategoryMacro, "UlangiMacroTerakhir", _
+    KeyBindings.Add wdKeyCategoryMacro, "modCore.UlangiMacroTerakhir", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyR)
 
     ' 6. Erzysh Mod Menu HUD -> Ctrl + Shift + M
-    KeyBindings.Add wdKeyCategoryMacro, "ErzyshModMenu", _
+    KeyBindings.Add wdKeyCategoryMacro, "modModMenu.ErzyshModMenu", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyM)
 
     ' 7. Sisip Caption Gambar -> Ctrl + Shift + C
-    KeyBindings.Add wdKeyCategoryMacro, "SisipCaptionGambar", _
+    KeyBindings.Add wdKeyCategoryMacro, "modCaptions.SisipCaptionGambar", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyC)
 
     ' 8. Update Semua Nomor & Field -> Ctrl + Shift + U
-    KeyBindings.Add wdKeyCategoryMacro, "UpdateSemuaNomorDokumen", _
+    KeyBindings.Add wdKeyCategoryMacro, "modCaptions.UpdateSemuaNomorDokumen", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyU)
 
     ' 9. AI Copilot Poles Akademik -> Ctrl + Shift + A
-    KeyBindings.Add wdKeyCategoryMacro, "AICopilotPolesAkademik", _
+    KeyBindings.Add wdKeyCategoryMacro, "modAICopilot.AICopilotPolesAkademik", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyA)
 
     ' 10. Hotkey Manager Menu -> Ctrl + Shift + H
-    KeyBindings.Add wdKeyCategoryMacro, "HotkeyManager", _
+    KeyBindings.Add wdKeyCategoryMacro, "modHotkeys.HotkeyManager", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyH)
+    On Error GoTo 0
+End Sub
 
-    MsgBox "SEMUA HOTKEY ERZYSH BERHASIL DIAKTIFKAN!" & vbCrLf & vbCrLf & _
-           ChrW(8226) & " Ctrl + Shift + M  ->  Buka Erzysh Mod Menu HUD" & vbCrLf & _
-           ChrW(8226) & " Ctrl + Shift + T  ->  Format Tabel BJ 41" & vbCrLf & _
-           ChrW(8226) & " Ctrl + Shift + E  ->  Format Equation (TNR/Cambria & Inline/Display)" & vbCrLf & _
-           ChrW(8226) & " Ctrl + Shift + L  ->  Konversi Instan LaTeX ke Equation" & vbCrLf & _
-           ChrW(8226) & " Ctrl + Shift + I  ->  Format Indentasi Pintar (List=1cm, Paragraf=1cm)" & vbCrLf & _
-           ChrW(8226) & " Ctrl + Shift + R  ->  Repeat Macro Terakhir ala AutoCAD (Tanpa Prompt)" & vbCrLf & _
-           ChrW(8226) & " Ctrl + Shift + C  ->  Sisip Caption Gambar Otomatis" & vbCrLf & _
-           ChrW(8226) & " Ctrl + Shift + U  ->  Perbarui Semua Nomor & Field Dokumen" & vbCrLf & _
-           ChrW(8226) & " Ctrl + Shift + A  ->  AI Copilot: Poles Gaya Bahasa Akademik" & vbCrLf & _
-           ChrW(8226) & " Ctrl + Shift + H  ->  Buka Pengatur Hotkey Kustom", vbInformation, "Setup Hotkey Selesai"
+Sub PasangSemuaHotkeySekaligus()
+    ' One-click setup: Automatically binds all main macros to both Add-in and NormalTemplate
+    On Error Resume Next
+    CustomizationContext = ThisDocument
+    BindAllDefaultKeys
+    ThisDocument.Saved = True
+
+    CustomizationContext = NormalTemplate
+    BindAllDefaultKeys
+    NormalTemplate.Save
+    On Error GoTo 0
+
+    If Not isSilentExecution And Not isRepeatExecution Then
+        MsgBox "SEMUA HOTKEY ERZYSH BERHASIL DIAKTIFKAN!" & vbCrLf & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + M  ->  Buka Erzysh Mod Menu HUD" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + T  ->  Format Tabel BJ 41" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + E  ->  Format Equation (TNR/Cambria & Inline/Display)" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + L  ->  Konversi Instan LaTeX ke Equation" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + I  ->  Format Indentasi Pintar (List=1cm, Paragraf=1cm)" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + R  ->  Repeat Macro Terakhir ala AutoCAD (Tanpa Prompt)" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + C  ->  Sisip Caption Gambar Otomatis" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + U  ->  Perbarui Semua Nomor & Field Dokumen" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + A  ->  AI Copilot: Poles Gaya Bahasa Akademik" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + H  ->  Buka Pengatur Hotkey Kustom", vbInformation, "Setup Hotkey Selesai"
+    End If
 End Sub
 
 Sub HotkeyManager()

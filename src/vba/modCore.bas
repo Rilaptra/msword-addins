@@ -26,6 +26,9 @@ Sub AutoExec()
     ' Check owner identity and initialize security environment
     InitSecurityContext
     
+    ' Auto-bind default hotkeys on Word startup (silently, no Normal.dotm dirty prompt)
+    PasangHotkeySilent
+    
     ' Record startup timestamp
     SaveSetting "ErzyshVBA", "System", "LastStartup", CStr(Now)
     
