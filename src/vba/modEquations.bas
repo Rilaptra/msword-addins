@@ -519,7 +519,10 @@ Private Sub ProcessLatexInRange(ByVal doc As Document, ByVal startPosLimit As Lo
             eqRng.Text = cleanLinear
             
             If Not forceInline Then
-                paraText = Replace(Replace(eqRng.Paragraphs(1).Range.Text, vbCr, ""), vbLf, "")
+                paraText = eqRng.Paragraphs(1).Range.Text
+                paraText = Replace(paraText, vbCr, "")
+                paraText = Replace(paraText, vbLf, "")
+                paraText = Replace(paraText, Chr(7), "")
                 isSoloInParagraph = (Len(Trim$(paraText)) = Len(Trim$(cleanLinear)))
             End If
             
@@ -549,7 +552,15 @@ Private Sub ProcessLatexInRange(ByVal doc As Document, ByVal startPosLimit As Lo
 End Sub
 
 Public Function LatexToLinearFast(ByVal tex As String) As String
+    Const LBRACE_TOKEN As String = "__LBRACE__"
+    Const RBRACE_TOKEN As String = "__RBRACE__"
+
+    Dim prevTex As String
+    Dim pass As Long
+
     InitCaches
+
+    ' 1. Bersihkan line break
     If InStr(tex, vbCr) > 0 Or InStr(tex, vbLf) > 0 Then
         tex = Replace(tex, vbCrLf, " ")
         tex = Replace(tex, vbCr, " ")
@@ -558,10 +569,27 @@ Public Function LatexToLinearFast(ByVal tex As String) As String
     tex = Trim$(tex)
     
     If InStr(tex, "\") > 0 Then
+        ' 2. Lindungi kurung kurawal literal \{ dan \}
+        If InStr(tex, "\{") > 0 Then tex = Replace(tex, "\{", LBRACE_TOKEN)
+        If InStr(tex, "\}") > 0 Then tex = Replace(tex, "\}", RBRACE_TOKEN)
+
+        ' 3. Normalisasi perintah umum LaTeX
+        tex = Replace(tex, "\left.", "")
+        tex = Replace(tex, "\right.", "")
         tex = Replace(tex, "\left", "")
         tex = Replace(tex, "\right", "")
+        tex = Replace(tex, "\dfrac", "\frac")
+        tex = Replace(tex, "\tfrac", "\frac")
+
+        ' Perintah spasi LaTeX
+        tex = Replace(tex, "\qquad", "  ")
+        tex = Replace(tex, "\quad", " ")
+        tex = Replace(tex, "\,", " ")
+        tex = Replace(tex, "\;", " ")
+        tex = Replace(tex, "\:", " ")
+        tex = Replace(tex, "\!", "")
         
-        ' 1. Matrices and Piecewise Cases support
+        ' 4. Matrices and Piecewise Cases support
         If InStr(tex, "\begin{matrix}") > 0 Then
             tex = Replace(tex, "\begin{matrix}", "\matrix(")
             tex = Replace(tex, "\end{matrix}", ")")
@@ -574,58 +602,64 @@ Public Function LatexToLinearFast(ByVal tex As String) As String
         End If
         If InStr(tex, "\begin{bmatrix}") > 0 Then
             tex = Replace(tex, "\begin{bmatrix}", "[\matrix(")
-            tex = Replace(tex, "\end{bmatrix}", "]")
+            tex = Replace(tex, "\end{bmatrix}", ")]")
             tex = Replace(tex, "\\", "@")
         End If
         If InStr(tex, "\begin{cases}") > 0 Then
-            tex = Replace(tex, "\begin{cases}", "{\eqarray(")
-            tex = Replace(tex, "\end{cases}", ")")
+            tex = Replace(tex, "\begin{cases}", LBRACE_TOKEN & "\eqarray(")
+            tex = Replace(tex, "\end{cases}", ")" & ChrW(&H2524))
             tex = Replace(tex, "\\", "@")
         End If
         
-        ' 2. Nested braces for exponents and subscripts
+        ' 5. Konversi struktur bersarang dari dalam ke luar (inside-out)
         If InStr(tex, "{") > 0 Then
-            regExCache.Pattern = "([_\^])\{([^{}]*)\}"
-            Do While regExCache.test(tex)
-                tex = regExCache.Replace(tex, "$1($2)")
-            Loop
-            
-            If InStr(tex, "\text") > 0 Or InStr(tex, "\mathrm") > 0 Then
-                regExCache.Pattern = "\\(text|mathrm)\{([^{}]*)\}"
-                tex = regExCache.Replace(tex, """$2""")
-            End If
-            
-            If InStr(tex, "\frac") > 0 Then
-                regExCache.Pattern = "\\frac\{([^{}]*)\}\{([^{}]*)\}"
-                Do While regExCache.test(tex)
+            For pass = 1 To 15
+                prevTex = tex
+
+                ' Teks tegak: \text{...}, \mathrm{...}, \textbf{...}, \operatorname{...}
+                If InStr(tex, "\text") > 0 Or InStr(tex, "\mathrm") > 0 Or InStr(tex, "\operatorname") > 0 Then
+                    regExCache.Pattern = "\\(?:text|mathrm|textbf|operatorname)\{([^{}]*)\}"
+                    tex = regExCache.Replace(tex, """$1""")
+                End If
+
+                ' Akar pangkat-n & akar kuadrat: \sqrt[n]{x} -> \sqrt(n&x), \sqrt{x} -> \sqrt(x)
+                If InStr(tex, "\sqrt") > 0 Then
+                    regExCache.Pattern = "\\sqrt\[([^\[\]]*)\]\{([^{}]*)\}"
+                    tex = regExCache.Replace(tex, "\sqrt($1&$2)")
+
+                    regExCache.Pattern = "\\sqrt\{([^{}]*)\}"
+                    tex = regExCache.Replace(tex, "\sqrt($1)")
+                End If
+
+                ' Pecahan: \frac{a}{b} -> (a)/(b)
+                If InStr(tex, "\frac") > 0 Then
+                    regExCache.Pattern = "\\frac\{([^{}]*)\}\{([^{}]*)\}"
                     tex = regExCache.Replace(tex, "($1)/($2)")
-                Loop
-            End If
-            
-            If InStr(tex, "\sqrt") > 0 Then
-                regExCache.Pattern = "\\sqrt\[([^\[\]]*)\]\{([^{}]*)\}"
-                tex = regExCache.Replace(tex, "\root($1&$2)")
-                
-                regExCache.Pattern = "\\sqrt\{([^{}]*)\}"
-                tex = regExCache.Replace(tex, "\sqrt($1)")
-            End If
-            
-            ' Accents: \bar{x}, \hat{x}, \vec{x}, \dot{x}, \ddot{x}
-            If InStr(tex, "\bar") > 0 Then
-                regExCache.Pattern = "\\bar\{([^{}]*)\}"
-                tex = regExCache.Replace(tex, "($1\bar)")
-            End If
-            If InStr(tex, "\hat") > 0 Then
-                regExCache.Pattern = "\\hat\{([^{}]*)\}"
-                tex = regExCache.Replace(tex, "($1\hat)")
-            End If
-            If InStr(tex, "\vec") > 0 Then
-                regExCache.Pattern = "\\vec\{([^{}]*)\}"
-                tex = regExCache.Replace(tex, "($1\vec)")
-            End If
+                End If
+
+                ' Subscript & Superscript: x_{ab} -> x_(ab), x^{2n} -> x^(2n)
+                regExCache.Pattern = "([_\^])\{([^{}]*)\}"
+                tex = regExCache.Replace(tex, "$1($2)")
+
+                ' Accents: \bar{x}, \hat{x}, \vec{x}
+                If InStr(tex, "\bar") > 0 Then
+                    regExCache.Pattern = "\\bar\{([^{}]*)\}"
+                    tex = regExCache.Replace(tex, "($1\bar)")
+                End If
+                If InStr(tex, "\hat") > 0 Then
+                    regExCache.Pattern = "\\hat\{([^{}]*)\}"
+                    tex = regExCache.Replace(tex, "($1\hat)")
+                End If
+                If InStr(tex, "\vec") > 0 Then
+                    regExCache.Pattern = "\\vec\{([^{}]*)\}"
+                    tex = regExCache.Replace(tex, "($1\vec)")
+                End If
+
+                If tex = prevTex Then Exit For
+            Next pass
         End If
         
-        ' 3. Direct math symbol replacement
+        ' 6. Direct math symbol replacement
         regExCache.Pattern = "\\[a-zA-Z]+"
         Dim matches As Object
         Dim i As Long
@@ -642,10 +676,15 @@ Public Function LatexToLinearFast(ByVal tex As String) As String
         Next i
     End If
     
+    ' 7. Sisa kurung kurawal grouping diubah ke kurung biasa
     If InStr(tex, "{") > 0 Then
         tex = Replace(tex, "{", "(")
         tex = Replace(tex, "}", ")")
     End If
+
+    ' 8. Kembalikan kurung kurawal literal \{ dan \}
+    If InStr(tex, LBRACE_TOKEN) > 0 Then tex = Replace(tex, LBRACE_TOKEN, "{")
+    If InStr(tex, RBRACE_TOKEN) > 0 Then tex = Replace(tex, RBRACE_TOKEN, "}")
     
     LatexToLinearFast = tex
 End Function

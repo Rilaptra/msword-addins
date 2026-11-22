@@ -31,7 +31,11 @@ Sub FormatTabelTeknik()
 
     If isRepeatExecution Then
         ' Mode Repeat (Ctrl+Shift+R): Langsung pakai setting terakhir tanpa pop-up!
-        tableFontSize = CSng(Val(savedFontSize))
+        If IsNumeric(savedFontSize) Then
+            tableFontSize = CSng(savedFontSize)
+        Else
+            tableFontSize = 11
+        End If
         If tableFontSize <= 0 Or tableFontSize > 100 Then tableFontSize = 11
         alignKey = savedAlign
         lineSpacingKey = savedLineSpacing
