@@ -2,86 +2,116 @@
   <ribbon>
     <tabs>
       <tab id="customTab_Erzysh" label="ERZYSH TOOLS">
-        
-        <!-- Group 1: Mod Menu & Repeat -->
-        <group id="grpMenu" label="Mod Menu &amp; Repeat">
-          <button id="btnModMenu" label="Mod Menu HUD" imageMso="ViewPersonalView" size="large" onAction="OnRibbonButtonClick" screentip="Erzysh Mod Menu (Ctrl+Shift+M)" supertip="Buka panel Mod Menu HUD interaktif lengkap dengan seluruh 39 fitur, status lisensi, dan konfigurasi cepat."/>
-          <button id="btnRepeat" label="Repeat Last" imageMso="Redo" size="large" onAction="OnRibbonButtonClick" screentip="Repeat Last Macro (Ctrl+Shift+R)" supertip="Menjalankan ulang macro terakhir secara instan ala AutoCAD tanpa prompt/InputBox lagi."/>
-          <button id="btnHotkeys" label="Setup Hotkey" imageMso="ViewKeytips" size="normal" onAction="OnRibbonButtonClick" screentip="Pasang Semua Hotkey" supertip="Pasang semua hotkey utama secara otomatis ke Normal.dotm."/>
-        </group>
 
-        <!-- Group 2: Template Skripsi & Dokumen -->
-        <group id="grpTemplates" label="Template Skripsi">
-          <button id="btnTemplateFull" label="Template Lengkap" imageMso="FileNewDefault" size="large" onAction="OnRibbonButtonClick" screentip="Buat Template Skripsi Lengkap" supertip="Buat struktur dokumen skripsi lengkap: Cover, Pengesahan, Orisinalitas, Abstrak ID/EN, Daftar Isi, hingga BAB I-V."/>
-          <button id="btnCoverThesis" label="Cover Skripsi" imageMso="HeaderFooterPageNumberInsert" size="normal" onAction="OnRibbonButtonClick" screentip="Buat Cover Skripsi" supertip="Buat halaman sampul standar skripsi dengan judul, placeholder logo, dan biodata mahasiswa."/>
-          <button id="btnApprovalSheet" label="Pengesahan" imageMso="ReviewAcceptChange" size="normal" onAction="OnRibbonButtonClick" screentip="Lembar Pengesahan" supertip="Buat tabel tanda tangan dosen pembimbing dan penguji."/>
-          <button id="btnAutoTOC" label="Daftar Isi" imageMso="TableOfContentsInsert" size="normal" onAction="OnRibbonButtonClick" screentip="Daftar Isi Otomatis" supertip="Sisipkan Daftar Isi otomatis (TOC) berbasis Heading 1-3."/>
-        </group>
-
-        <!-- Group 3: Style & Heading -->
-        <group id="grpStyles" label="Style &amp; Heading">
-          <button id="btnHeading1" label="BAB I (H1)" imageMso="OutlineDemote" size="large" onAction="OnRibbonButtonClick" screentip="Heading 1: Judul BAB" supertip="Format paragraf terpilih sebagai Judul Bab (Heading 1: Times New Roman 14pt, Bold, Center, 12pt After, Single Spacing)."/>
-          <button id="btnHeading2" label="Sub-bab (H2)" imageMso="StyleHeading2" size="normal" onAction="OnRibbonButtonClick" screentip="Heading 2: Sub-bab" supertip="Format paragraf sebagai Sub-bab (Heading 2: Times New Roman 12pt, Bold, Left, 12pt Before, 6pt After)."/>
-          <button id="btnHeading3" label="Sub-sub (H3)" imageMso="StyleHeading3" size="normal" onAction="OnRibbonButtonClick" screentip="Heading 3: Sub-sub-bab" supertip="Format paragraf sebagai Sub-sub-bab (Heading 3: Times New Roman 12pt, Bold Italic, Left, 6pt Before, 4pt After)."/>
-          <button id="btnStdStyles" label="Standar Style" imageMso="StylesStylesGallery" size="normal" onAction="OnRibbonButtonClick" screentip="Standarisasi Semua Style" supertip="Normalisasi style Normal, Heading 1-3, Caption, dan Header/Footer ke standar karya ilmiah."/>
-        </group>
-
-        <!-- Group 4: Table Formatting -->
-        <group id="grpTables" label="Format Tabel">
-          <button id="btnTableBJ41" label="Tabel BJ 41" imageMso="TableInsertGallery" size="large" onAction="OnRibbonButtonClick" screentip="Format Tabel BJ 41 (Ctrl+Shift+T)" supertip="Format tabel teknik standar BJ 41: Header warna emas, bold, center, spasi 1.5 baris, single top/bottom border, dan deteksi split halaman otomatis."/>
-          <button id="btnTableAPA" label="Tabel APA 7th" imageMso="TableFormatCellsDialog" size="normal" onAction="OnRibbonButtonClick" screentip="Format Tabel APA 7th" supertip="Format tabel akademik standar APA: 3 garis horizontal bersih, spasi 1.5, tanpa garis vertikal."/>
-          <button id="btnTableSpasi15" label="Spasi 1.5 Tabel" imageMso="LineSpacing" size="normal" onAction="OnRibbonButtonClick" screentip="Atur Spasi 1.5 Tabel" supertip="Atur spasi baris seluruh sel tabel menjadi 1.5 baris (0pt space before/after) secara rapi."/>
-          <button id="btnTableAntiSplit" label="Kunci Baris" imageMso="TableRowsDisallowSplit" size="normal" onAction="OnRibbonButtonClick" screentip="Cegah Baris Terpotong" supertip="Mencegah baris tabel terpotong di tengah halaman dan mengulang baris judul di halaman berikutnya."/>
-          <button id="btnTableAutoFit" label="AutoFit Margin" imageMso="TableAutoFitWindow" size="normal" onAction="OnRibbonButtonClick" screentip="AutoFit ke Lebar Halaman" supertip="Menyesuaikan lebar tabel persis 100% mengikuti batas margin dokumen."/>
-          <button id="btnTableZebra" label="Zebra Shading" imageMso="TableStyleClear" size="normal" onAction="OnRibbonButtonClick" screentip="Selang-seling Warna Baris" supertip="Menerapkan warna bayangan selang-seling abu-abu lembut untuk memudahkan membaca data baris panjang."/>
-        </group>
-
-        <!-- Group 5: Equation & LaTeX -->
-        <group id="grpEquation" label="Equation &amp; LaTeX">
-          <button id="btnEqLatex" label="Convert LaTeX" imageMso="EquationMatrixGallery" size="large" onAction="OnRibbonButtonClick" screentip="Konversi LaTeX ke Equation (Ctrl+Shift+L)" supertip="Konversi instan sintaks LaTeX ($...$, $$...$$, \(...\), \[...\]) menjadi Equation Word asli berkecepatan tinggi."/>
-          <button id="btnEqFormat" label="Format TNR/Math" imageMso="EquationInsert" size="large" onAction="OnRibbonButtonClick" screentip="Format Equation (Ctrl+Shift+E)" supertip="Pilihan font Times New Roman (Normal Text) vs Cambria Math (Math Text), serta pilihan layout Inline atau Display."/>
-          <button id="btnEqNumber" label="Nomor Persamaan" imageMso="ShowRightToLeft" size="normal" onAction="OnRibbonButtonClick" screentip="Nomori Persamaan Tepi Kanan" supertip="Ubah posisi equation ke Display mode dan tambahkan nomor persamaan (Bab.Persamaan) di tepi kanan margin."/>
-        </group>
-
-        <!-- Group 6: Typography & Layout -->
-        <group id="grpTypography" label="Tata Letak &amp; Indent">
-          <button id="btnIndentSmart" label="Indentasi 1 cm" imageMso="IndentIncreaseWord" size="large" onAction="OnRibbonButtonClick" screentip="Format Indentasi Pintar (Ctrl+Shift+I)" supertip="Mendeteksi tipe paragraf secara cerdas: List/Poin = Hanging 1 cm, Paragraf Biasa = First Line 1 cm."/>
-          <button id="btnMarginsSkripsi" label="Margin 4-4-3-3" imageMso="PageSetupMarginsGallery" size="normal" onAction="OnRibbonButtonClick" screentip="Margin Skripsi Standard A4" supertip="Atur batas halaman standard skripsi/karya ilmiah: Kiri 4cm, Atas 4cm, Kanan 3cm, Bawah 3cm."/>
-          <button id="btnMargins3333" label="Margin 3-3-3-3" imageMso="PageSetupNormal" size="normal" onAction="OnRibbonButtonClick" screentip="Margin Standard 3 cm" supertip="Atur margin A4 sama rata 3 cm di setiap sisi."/>
-          <button id="btnCleanSpacing" label="Spasi 1.5 &amp; Bersih" imageMso="ParagraphSpacingAfter" size="normal" onAction="OnRibbonButtonClick" screentip="Spasi 1.5 &amp; Rapikan Format Kotor" supertip="Terapkan spasi 1.5 baris (0pt before/after), bersihkan spasi ganda, dan perbaiki spasi sebelum tanda baca."/>
-          <button id="btnUnitsNBSP" label="Satuan Rapi" imageMso="NonprintingCharacters" size="normal" onAction="OnRibbonButtonClick" screentip="Non-Breaking Space Satuan Teknik" supertip="Cegah angka dan satuan teknik (kg, kN, MPa, mm, cm, dll) terputus di ujung baris."/>
-        </group>
-
-        <!-- Group 7: Captions & Fields -->
-        <group id="grpCaptions" label="Caption &amp; Nomor">
-          <button id="btnCounterBab" label="Counter BAB" imageMso="OutlineDemote" size="large" onAction="OnRibbonButtonClick" screentip="Pasang Counter BAB" supertip="Pasang field counter nomor bab tersembunyi pada setiap judul bab untuk penomoran otomatis Gambar/Tabel."/>
-          <splitButton id="splitCap">
-            <button id="btnCapGam" label="Cap Gambar" imageMso="PictureInsertFromFile" onAction="OnRibbonButtonClick" screentip="Sisip Caption Gambar (Ctrl+Shift+C)" supertip="Sisipkan 'Gambar [Bab].[Nomor] Judul' dengan penomoran otomatis."/>
-            <menu id="menuCap">
-              <button id="btnCapTab" label="Cap Tabel" imageMso="TableInsert" onAction="OnRibbonButtonClick" screentip="Caption Tabel" supertip="Sisipkan 'Tabel [Bab].[Nomor] Judul'."/>
-              <button id="btnCapEq" label="Cap Persamaan" imageMso="EquationInsert" onAction="OnRibbonButtonClick" screentip="Caption Persamaan" supertip="Sisipkan '([Bab].[Nomor])'."/>
-              <button id="btnCapSum" label="Cap Sumber" imageMso="SourceControlInsert" onAction="OnRibbonButtonClick" screentip="Caption Sumber" supertip="Sisipkan '(Sumber: Penulis, 2026)' dengan format miring hanya pada kata Sumber:"/>
-              <button id="btnRefFig" label="Rujuk Gambar" imageMso="HyperlinkInsert" onAction="OnRibbonButtonClick" screentip="Sisip Rujukan Gambar" supertip="Sisipkan teks cross-reference 'Gambar 1.1'."/>
-              <button id="btnRefTab" label="Rujuk Tabel" imageMso="HyperlinkInsert" onAction="OnRibbonButtonClick" screentip="Sisip Rujukan Tabel" supertip="Sisipkan teks cross-reference 'Tabel 1.1'."/>
+        <!-- Group 1: Menu & Repeat -->
+        <group id="grpMenu" label="Menu &amp;&amp; Repeat" imageMso="Macros">
+          <button id="btnModMenu" label="Mod Menu" imageMso="Macros" size="large" onAction="OnRibbonButtonClick" screentip="Erzysh Mod Menu (Ctrl+Shift+M)" supertip="Buka panel Mod Menu HUD interaktif lengkap dengan seluruh fitur, status lisensi, dan konfigurasi cepat."/>
+          <splitButton id="splitRepeat" size="large">
+            <button id="btnRepeat" label="Repeat Last" imageMso="Redo" onAction="OnRibbonButtonClick" screentip="Repeat Last Macro (Ctrl+Shift+R)" supertip="Menjalankan ulang macro terakhir secara instan ala AutoCAD tanpa prompt/InputBox lagi."/>
+            <menu id="menuRepeat">
+              <button id="btnRepeatCurrentPage" label="1 Halaman Saat Ini" imageMso="HeaderFooterPageNumberInsert" onAction="OnRibbonButtonClick" screentip="Repeat di Halaman Ini Saja" supertip="Terapkan macro terakhir ke seluruh elemen pada halaman saat ini saja."/>
+              <button id="btnRepeatFromHereToEnd" label="Halaman Ini s/d Selesai" imageMso="GoTo" onAction="OnRibbonButtonClick" screentip="Repeat Halaman Ini s/d Akhir" supertip="Terapkan macro terakhir mulai dari halaman saat ini hingga akhir dokumen (halaman sebelumnya tidak diubah)."/>
+              <button id="btnRepeatAllPages" label="Semua Halaman" imageMso="SelectAll" onAction="OnRibbonButtonClick" screentip="Repeat di Semua Halaman" supertip="Terapkan macro terakhir ke seluruh halaman dokumen dari awal hingga akhir."/>
+              <menuSeparator id="sepRepeat"/>
+              <button id="btnRepeatBatch" label="Pilih Cakupan... (Ctrl+Shift+B)" imageMso="Redo" onAction="OnRibbonButtonClick" screentip="Pilih Cakupan Repeat Batch" supertip="Buka dialog pilihan cakupan halaman untuk mengulang macro terakhir."/>
             </menu>
           </splitButton>
-          <button id="btnUpdateFields" label="Update Semua" imageMso="UpdateAllFields" size="normal" onAction="OnRibbonButtonClick" screentip="Perbarui Semua Nomor &amp; Daftar Isi (Ctrl+Shift+U)" supertip="Segarkan seluruh field penomoran, caption, header/footer, dan daftar isi di dokumen."/>
         </group>
 
-        <!-- Group 8: AI Copilot -->
-        <group id="grpAI" label="AI Copilot (Gemini)">
-          <button id="btnAIPolish" label="Poles Akademik" imageMso="SpellingAndGrammar" size="large" onAction="OnRibbonButtonClick" screentip="AI Poles Akademik (Ctrl+Shift+A)" supertip="Meningkatkan gaya bahasa kalimat menjadi formal akademik menggunakan Gemini 3.5 Flash Lite."/>
-          <button id="btnAILatex" label="Teks -> LaTeX" imageMso="AutoCorrect" size="normal" onAction="OnRibbonButtonClick" screentip="AI Pembuat Rumus LaTeX" supertip="Ketik rumus matematika dalam bahasa manusia, AI akan mengubahnya menjadi Equation Word."/>
-          <button id="btnAITranslate" label="Terjemah Abstrak" imageMso="Translate" size="normal" onAction="OnRibbonButtonClick" screentip="AI Terjemahkan Abstrak" supertip="Terjemahkan abstrak antara Bahasa Indonesia dan Bahasa Inggris akademik."/>
-          <button id="btnAIProofread" label="Proofreader" imageMso="ProofingLanguage" size="normal" onAction="OnRibbonButtonClick" screentip="AI Koreksi Tata Bahasa &amp; Typo" supertip="Periksa ejaan, tanda baca, tata bahasa, dan gaya penulisan ilmiah."/>
-          <button id="btnAIAbstract" label="Draft Abstrak" imageMso="DocumentMap" size="normal" onAction="OnRibbonButtonClick" screentip="AI Generator Abstrak" supertip="Generate draft abstrak terstruktur 250 kata langsung dari naskah skripsi."/>
-          <button id="btnAIApiKey" label="Setup API Key" imageMso="PermissionKeyMenu" size="normal" onAction="OnRibbonButtonClick" screentip="Konfigurasi API Key" supertip="Atur atau ubah Google AI Studio Gemini API Key Anda."/>
+        <!-- Group 2: Dokumen & Style -->
+        <group id="grpTemplates" label="Dokumen &amp;&amp; Style" imageMso="FileNewDefault">
+          <splitButton id="splitTemplate" size="large">
+            <button id="btnTemplateFull" label="Template&#13;Skripsi" imageMso="FileNewDefault" onAction="OnRibbonButtonClick" screentip="Buat Template Skripsi Lengkap" supertip="Buat struktur dokumen skripsi lengkap: Cover, Pengesahan, Orisinalitas, Abstrak ID/EN, Daftar Isi, hingga BAB I-V."/>
+            <menu id="menuTemplate">
+              <button id="btnCoverThesis" label="Cover Skripsi" imageMso="CoverPageInsertGallery" onAction="OnRibbonButtonClick" screentip="Buat Cover Skripsi" supertip="Buat halaman sampul standar skripsi dengan judul, placeholder logo, dan biodata mahasiswa."/>
+              <button id="btnApprovalSheet" label="Lembar Pengesahan" imageMso="ReviewAcceptChange" onAction="OnRibbonButtonClick" screentip="Lembar Pengesahan" supertip="Buat tabel tanda tangan dosen pembimbing dan penguji."/>
+              <button id="btnAutoTOC" label="Daftar Isi Otomatis" imageMso="TableOfContentsGallery" onAction="OnRibbonButtonClick" screentip="Daftar Isi Otomatis" supertip="Sisipkan Daftar Isi otomatis (TOC) berbasis Heading 1-3."/>
+            </menu>
+          </splitButton>
+          <button id="btnHeading1" label="BAB I (H1)" imageMso="OutlineDemote" size="normal" onAction="OnRibbonButtonClick" screentip="Heading 1: Judul BAB" supertip="Format paragraf terpilih sebagai Judul Bab (Heading 1: Times New Roman 14pt, Bold, Center, 12pt After, Single Spacing)."/>
+          <button id="btnHeading2" label="Sub-bab (H2)" imageMso="IndentIncreaseWord" size="normal" onAction="OnRibbonButtonClick" screentip="Heading 2: Sub-bab" supertip="Format paragraf sebagai Sub-bab (Heading 2: Times New Roman 12pt, Bold, Left, 12pt Before, 6pt After)."/>
+          <button id="btnHeading3" label="Sub-sub (H3)" imageMso="IndentIncreaseWord" size="normal" onAction="OnRibbonButtonClick" screentip="Heading 3: Sub-sub-bab" supertip="Format paragraf sebagai Sub-sub-bab (Heading 3: Times New Roman 12pt, Bold Italic, Left, 6pt Before, 4pt After)."/>
+          <button id="btnStdStyles" label="Standar&#13;Style" imageMso="FormatPainter" size="large" onAction="OnRibbonButtonClick" screentip="Standarisasi Semua Style" supertip="Normalisasi style Normal, Heading 1-3, Caption, dan Header/Footer ke standar karya ilmiah."/>
         </group>
 
-        <!-- Group 9: System & License -->
-        <group id="grpSystem" label="Sistem &amp; Lisensi">
-          <button id="btnCheckUpdate" label="Cek Update" imageMso="FileSaveAsWordDocx" size="large" onAction="OnRibbonButtonClick" screentip="Cek Update GitHub" supertip="Periksa dan pasang versi terbaru langsung dari repositori github.com/Rilaptra/msword-addins."/>
-          <button id="btnLicenseInfo" label="Status Lisensi" imageMso="DeveloperInspectDocument" size="normal" onAction="OnRibbonButtonClick" screentip="Status Lisensi &amp; HWID" supertip="Lihat status lisensi (Owner / Pro / Community) dan nomor HWID perangkat Anda."/>
+        <!-- Group 3: Tabel -->
+        <group id="grpTables" label="Tabel" imageMso="TableInsertGallery">
+          <splitButton id="splitTable" size="large">
+            <button id="btnTableBJ41" label="Tabel BJ 41" imageMso="TableInsertGallery" onAction="OnRibbonButtonClick" screentip="Format Tabel BJ 41 (Ctrl+Shift+T)" supertip="Format tabel teknik standar BJ 41: Header warna emas, bold, center, spasi 1.5 baris, single top/bottom border, dan deteksi split halaman otomatis."/>
+            <menu id="menuTableStyle">
+              <button id="btnTableAPA" label="Tabel APA 7th" imageMso="TableProperties" onAction="OnRibbonButtonClick" screentip="Format Tabel APA 7th" supertip="Format tabel akademik standar APA: 3 garis horizontal bersih, spasi 1.5, tanpa garis vertikal."/>
+              <button id="btnTableZebra" label="Zebra Shading" imageMso="TableStyleClear" onAction="OnRibbonButtonClick" screentip="Selang-seling Warna Baris" supertip="Menerapkan warna bayangan selang-seling abu-abu lembut untuk memudahkan membaca data baris panjang."/>
+              <menuSeparator id="sepTablePreset"/>
+              <button id="btnTableHeaderColor" label="Ganti Warna Header..." imageMso="ShadingColorPicker" onAction="OnRibbonButtonClick" screentip="Ganti Warna Header Tabel" supertip="Pilih preset warna header tabel (Navy, Biru Muda, Abu, Hijau, Marun, Emas BJ 41) atau ketik kode HEX kustom."/>
+              <button id="btnTableSavePreset" label="Simpan / Copy Style Tabel..." imageMso="Copy" onAction="OnRibbonButtonClick" screentip="Simpan / Copy Style Tabel" supertip="Salin style tabel saat ini ke salah satu dari 5 slot preset agar mudah diterapkan ke tabel lain (Ctrl+Shift+R / Ctrl+Shift+B)."/>
+              <button id="btnTableApplyPreset" label="Terapkan Preset / Reset BJ 41..." imageMso="FormatPainter" onAction="OnRibbonButtonClick" screentip="Terapkan Preset / Reset BJ 41" supertip="Terapkan salah satu preset style tabel yang tersimpan atau reset kembali ke Default BJ 41 Emas."/>
+            </menu>
+          </splitButton>
+          <button id="btnTableSpasi15" label="Spasi 1.5" imageMso="LineSpacing" size="normal" onAction="OnRibbonButtonClick" screentip="Atur Spasi 1.5 Tabel" supertip="Atur spasi baris seluruh sel tabel menjadi 1.5 baris (0pt space before/after) secara rapi."/>
+          <button id="btnTableAntiSplit" label="Kunci Baris" imageMso="Lock" size="normal" onAction="OnRibbonButtonClick" screentip="Cegah Baris Terpotong" supertip="Mencegah baris tabel terpotong di tengah halaman dan mengulang baris judul di halaman berikutnya."/>
+          <button id="btnTableAutoFit" label="AutoFit Margin" imageMso="TableAutoFitWindow" size="normal" onAction="OnRibbonButtonClick" screentip="AutoFit ke Lebar Halaman" supertip="Menyesuaikan lebar tabel persis 100% mengikuti batas margin dokumen."/>
+        </group>
+
+        <!-- Group 4: Equation & LaTeX -->
+        <group id="grpEquation" label="Equation &amp;&amp; LaTeX" imageMso="EquationInsertGallery">
+          <button id="btnEqLatex" label="Convert&#13;LaTeX" imageMso="EquationMatrixGallery" size="large" onAction="OnRibbonButtonClick" screentip="Konversi LaTeX ke Equation (Ctrl+Shift+L)" supertip="Konversi instan sintaks LaTeX ($...$, $$...$$, \(...\), \[...\]) menjadi Equation Word asli berkecepatan tinggi."/>
+          <splitButton id="splitEqFormat" size="large">
+            <button id="btnEqFormat" label="Format&#13;Equation" imageMso="EquationInsertGallery" onAction="OnRibbonButtonClick" screentip="Format Equation (Ctrl+Shift+E)" supertip="Pilihan font Times New Roman (Normal Text) vs Cambria Math (Math Text), serta pilihan layout Inline atau Display."/>
+            <menu id="menuEqMore">
+              <button id="btnEqNumber" label="Nomor Persamaan Tepi Kanan" imageMso="AlignRight" onAction="OnRibbonButtonClick" screentip="Nomori Persamaan Tepi Kanan" supertip="Ubah posisi equation ke Display mode dan tambahkan nomor persamaan (Bab.Persamaan) di tepi kanan margin."/>
+            </menu>
+          </splitButton>
+        </group>
+
+        <!-- Group 5: Tata Letak -->
+        <group id="grpTypography" label="Tata Letak" imageMso="IndentIncreaseWord">
+          <button id="btnIndentSmart" label="Indentasi&#13;1 cm" imageMso="IndentIncreaseWord" size="large" onAction="OnRibbonButtonClick" screentip="Format Indentasi Pintar (Ctrl+Shift+I)" supertip="Mendeteksi tipe paragraf secara cerdas: List/Poin = Hanging 1 cm, Equation = Rata Kiri 1 cm, Paragraf Biasa = First Line 1 cm."/>
+          <menu id="menuMargins" label="Atur Margin" imageMso="PageMarginsGallery" size="normal">
+            <button id="btnMarginsSkripsi" label="Margin Skripsi (4-4-3-3)" imageMso="PageMarginsGallery" onAction="OnRibbonButtonClick" screentip="Margin Skripsi Standard A4" supertip="Atur batas halaman standard skripsi/karya ilmiah: Kiri 4cm, Atas 4cm, Kanan 3cm, Bawah 3cm."/>
+            <button id="btnMargins3333" label="Margin Standard (3-3-3-3)" imageMso="PageSizeGallery" onAction="OnRibbonButtonClick" screentip="Margin Standard 3 cm" supertip="Atur margin A4 sama rata 3 cm di setiap sisi."/>
+          </menu>
+          <button id="btnCleanSpacing" label="Spasi 1.5 &amp;&amp; Bersih" imageMso="ParagraphSpacingAfter" size="normal" onAction="OnRibbonButtonClick" screentip="Spasi 1.5 &amp; Rapikan Format Kotor" supertip="Terapkan spasi 1.5 baris (0pt before/after), bersihkan spasi ganda, dan perbaiki spasi sebelum tanda baca."/>
+          <button id="btnUnitsNBSP" label="Satuan Rapi" imageMso="ParagraphMarks" size="normal" onAction="OnRibbonButtonClick" screentip="Non-Breaking Space Satuan Teknik" supertip="Cegah angka dan satuan teknik (kg, kN, MPa, mm, cm, dll) terputus di ujung baris."/>
+        </group>
+
+        <!-- Group 6: Caption & Nomor -->
+        <group id="grpCaptions" label="Caption &amp;&amp; Nomor" imageMso="CaptionInsert">
+          <splitButton id="splitCap" size="large">
+            <button id="btnCapGam" label="Cap Gambar" imageMso="PictureInsertFromFile" onAction="OnRibbonButtonClick" screentip="Sisip Caption Gambar (Ctrl+Shift+C)" supertip="Sisipkan 'Gambar [Bab].[Nomor] Judul' dengan penomoran otomatis."/>
+            <menu id="menuCap">
+              <button id="btnCapTab" label="Cap Tabel" imageMso="TableInsertGallery" onAction="OnRibbonButtonClick" screentip="Caption Tabel" supertip="Sisipkan 'Tabel [Bab].[Nomor] Judul'."/>
+              <button id="btnCapEq" label="Cap Persamaan" imageMso="EquationInsertGallery" onAction="OnRibbonButtonClick" screentip="Caption Persamaan" supertip="Sisipkan '([Bab].[Nomor])'."/>
+              <button id="btnCapSum" label="Cap Sumber" imageMso="Italic" onAction="OnRibbonButtonClick" screentip="Caption Sumber" supertip="Sisipkan '(Sumber: Penulis, 2026)' dengan format miring hanya pada kata Sumber:"/>
+              <menuSeparator id="sepCapRef"/>
+              <button id="btnRefFig" label="Rujuk Gambar" imageMso="CrossReferenceInsert" onAction="OnRibbonButtonClick" screentip="Sisip Rujukan Gambar" supertip="Sisipkan teks cross-reference 'Gambar 1.1'."/>
+              <button id="btnRefTab" label="Rujuk Tabel" imageMso="CrossReferenceInsert" onAction="OnRibbonButtonClick" screentip="Sisip Rujukan Tabel" supertip="Sisipkan teks cross-reference 'Tabel 1.1'."/>
+              <menuSeparator id="sepCapBab"/>
+              <button id="btnCounterBab" label="Pasang Counter BAB" imageMso="NumberingGalleryWord" onAction="OnRibbonButtonClick" screentip="Pasang Counter BAB" supertip="Pasang field counter nomor bab tersembunyi pada setiap judul bab untuk penomoran otomatis Gambar/Tabel."/>
+            </menu>
+          </splitButton>
+          <button id="btnUpdateFields" label="Update&#13;Semua" imageMso="Refresh" size="large" onAction="OnRibbonButtonClick" screentip="Perbarui Semua Nomor &amp; Daftar Isi (Ctrl+Shift+U)" supertip="Segarkan seluruh field penomoran, caption, header/footer, dan daftar isi di dokumen."/>
+        </group>
+
+        <!-- Group 7: AI Copilot -->
+        <group id="grpAI" label="AI Copilot" imageMso="SpellingAndGrammar">
+          <splitButton id="splitAI" size="large">
+            <button id="btnAIPolish" label="AI Poles&#13;Akademik" imageMso="SpellingAndGrammar" onAction="OnRibbonButtonClick" screentip="AI Poles Akademik (Ctrl+Shift+A)" supertip="Meningkatkan gaya bahasa kalimat menjadi formal akademik menggunakan Gemini 3.5 Flash Lite."/>
+            <menu id="menuAI">
+              <button id="btnAILatex" label="Teks -&gt; LaTeX" imageMso="EquationInsertGallery" onAction="OnRibbonButtonClick" screentip="AI Pembuat Rumus LaTeX" supertip="Ketik rumus matematika dalam bahasa manusia, AI akan mengubahnya menjadi Equation Word."/>
+              <button id="btnAITranslate" label="Terjemah Abstrak (ID/EN)" imageMso="TranslateDocument" onAction="OnRibbonButtonClick" screentip="AI Terjemahkan Abstrak" supertip="Terjemahkan abstrak antara Bahasa Indonesia dan Bahasa Inggris akademik."/>
+              <button id="btnAIProofread" label="Proofreader Akademik" imageMso="LanguageSetProofingLanguage" onAction="OnRibbonButtonClick" screentip="AI Koreksi Tata Bahasa &amp; Typo" supertip="Periksa ejaan, tanda baca, tata bahasa, dan gaya penulisan ilmiah."/>
+              <button id="btnAIAbstract" label="Draft Abstrak 250 Kata" imageMso="FileNewDefault" onAction="OnRibbonButtonClick" screentip="AI Generator Abstrak" supertip="Generate draft abstrak terstruktur 250 kata langsung dari naskah skripsi."/>
+              <menuSeparator id="sepAIKey"/>
+              <button id="btnAIApiKey" label="Setup Gemini API Key" imageMso="Lock" onAction="OnRibbonButtonClick" screentip="Konfigurasi API Key" supertip="Atur atau ubah Google AI Studio Gemini API Key Anda."/>
+            </menu>
+          </splitButton>
+        </group>
+
+        <!-- Group 8: Sistem -->
+        <group id="grpSystem" label="Sistem" imageMso="Info">
+          <button id="btnHotkeys" label="Setup Hotkey" imageMso="Properties" size="normal" onAction="OnRibbonButtonClick" screentip="Pasang Semua Hotkey" supertip="Pasang semua hotkey utama secara otomatis ke Normal.dotm."/>
+          <button id="btnCheckUpdate" label="Cek Update" imageMso="Refresh" size="normal" onAction="OnRibbonButtonClick" screentip="Cek Update GitHub" supertip="Periksa dan pasang versi terbaru langsung dari repositori github.com/Rilaptra/msword-addins."/>
+          <button id="btnLicenseInfo" label="Status Lisensi" imageMso="Info" size="normal" onAction="OnRibbonButtonClick" screentip="Status Lisensi &amp; HWID" supertip="Lihat status lisensi (Owner / Pro / Community) dan nomor HWID perangkat Anda."/>
         </group>
 
       </tab>

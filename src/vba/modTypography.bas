@@ -9,19 +9,73 @@ Option Explicit
 
 ' ==============================================================================
 ' 1. SMART INDENTATION FORMATTER
-'    - List Item        -> Left: 0 cm, Right: 0 cm, Special: Hanging By 1 cm
+'    - List Item        -> Left: 1 cm, Right: 0 cm, Special: Hanging By 1 cm
+'    - Equation         -> Left: 1 cm, Right: 0 cm, Special: None (0 cm)
 '    - Normal Paragraph -> Left: 0 cm, Right: 0 cm, Special: First line By 1 cm
 ' ==============================================================================
 Sub FormatIndentasiPintar()
+    If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "FormatIndentasiPintar"
 
     Dim para As Paragraph
+    Dim om As OMath
     Dim indentPt As Single
+    Dim cleanTxt As String
+    Dim allowTableIndent As Boolean
+    Dim selTbl As Table
     indentPt = CentimetersToPoints(1) ' 1 cm
 
+    allowTableIndent = False
+    If Not isBatchRepeatExecution Then
+        If Selection.Information(wdWithInTable) And Selection.Tables.Count = 1 Then
+            Set selTbl = Selection.Tables(1)
+            If Selection.Range.Start >= selTbl.Range.Start And Selection.Range.End <= selTbl.Range.End Then
+                allowTableIndent = True
+            End If
+        End If
+    End If
+
+    Dim undoRec As UndoRecord
+    Dim ownUndo As Boolean
+    Set undoRec = Application.UndoRecord
+    ownUndo = Not undoRec.IsRecordingCustomRecord
+    If ownUndo Then
+        undoRec.StartCustomRecord "Format Indentasi Pintar"
+    End If
+
     Application.ScreenUpdating = False
+    On Error GoTo CleanUpIndent
 
     For Each para In Selection.Paragraphs
+        If Not allowTableIndent Then
+            If para.Range.Information(wdWithInTable) Then GoTo NextPara
+        End If
+
+        If isBatchRepeatExecution Then
+            If para.OutlineLevel <> wdOutlineLevelBodyText Then GoTo NextPara
+
+            cleanTxt = para.Range.Text
+            cleanTxt = Replace(cleanTxt, vbCr, "")
+            cleanTxt = Replace(cleanTxt, vbLf, "")
+            cleanTxt = Replace(cleanTxt, Chr$(7), "")
+            cleanTxt = Replace(cleanTxt, Chr$(11), "")
+            cleanTxt = Replace(cleanTxt, Chr$(160), "")
+            cleanTxt = Replace(cleanTxt, vbTab, "")
+            cleanTxt = Replace(cleanTxt, " ", "")
+            If Len(cleanTxt) = 0 Then GoTo NextPara
+        End If
+
+        If IsParagraphEquation(para) Then
+            ' Set display equations to Left so Word does not keep them centered
+            On Error Resume Next
+            For Each om In para.Range.OMaths
+                If om.Type = wdOMathDisplay Then
+                    om.Justification = wdOMathJcLeft
+                End If
+            Next om
+            On Error GoTo CleanUpIndent
+        End If
+
         With para.Format
             ' Reset character-unit indents so centimeter points apply accurately
             .CharacterUnitLeftIndent = 0
@@ -30,21 +84,69 @@ Sub FormatIndentasiPintar()
             .RightIndent = CentimetersToPoints(0)
 
             If IsParagraphList(para) Then
-                ' Mode List: Left = 0 cm, Right = 0 cm, Special = Hanging By 1 cm
+                ' Mode List: Left = 1 cm, Right = 0 cm, Special = Hanging By 1 cm
                 .TabStops.ClearAll
                 .TabStops.Add Position:=indentPt, Alignment:=wdAlignTabLeft, Leader:=wdTabLeaderSpaces
                 .LeftIndent = indentPt
                 .FirstLineIndent = -indentPt
+            ElseIf IsParagraphEquation(para) Then
+                ' Mode Equation: Left = 1 cm, Right = 0 cm, Special = (none), Left aligned
+                .Alignment = wdAlignParagraphLeft
+                .LeftIndent = indentPt
+                .FirstLineIndent = CentimetersToPoints(0)
+                On Error Resume Next
+                .MirrorIndents = False
+                On Error GoTo CleanUpIndent
             Else
                 ' Mode Paragraf Biasa: Left = 0 cm, Right = 0 cm, Special = First line By 1 cm
                 .LeftIndent = CentimetersToPoints(0)
                 .FirstLineIndent = indentPt
             End If
         End With
+NextPara:
     Next para
 
+CleanUpIndent:
+    On Error Resume Next
     Application.ScreenUpdating = True
+    If ownUndo And undoRec.IsRecordingCustomRecord Then
+        undoRec.EndCustomRecord
+    End If
 End Sub
+
+Public Function IsParagraphEquation(ByVal para As Paragraph) As Boolean
+    If para.Range.OMaths.Count = 0 Then
+        IsParagraphEquation = False
+        Exit Function
+    End If
+
+    If para.Range.OMaths(1).Type = wdOMathDisplay Then
+        IsParagraphEquation = True
+        Exit Function
+    End If
+
+    ' For Inline equations, check if the paragraph contains only equation(s) (plus optional whitespace/punctuation)
+    Dim paraClean As String
+    paraClean = para.Range.Text
+    paraClean = Replace(paraClean, vbCr, "")
+    paraClean = Replace(paraClean, vbLf, "")
+    paraClean = Replace(paraClean, Chr$(7), "")
+    paraClean = Replace(paraClean, Chr$(11), "")
+    paraClean = Replace(paraClean, Chr$(160), "")
+    paraClean = Replace(paraClean, vbTab, "")
+    paraClean = Replace(paraClean, " ", "")
+
+    Dim om As OMath
+    Dim omLen As Long
+    Dim omClean As String
+    omLen = 0
+    For Each om In para.Range.OMaths
+        omClean = Replace(Replace(Replace(Replace(om.Range.Text, Chr$(11), ""), Chr$(160), ""), vbTab, ""), " ", "")
+        omLen = omLen + Len(omClean)
+    Next om
+
+    IsParagraphEquation = (Len(paraClean) - omLen <= 2)
+End Function
 
 Public Function IsParagraphList(ByVal para As Paragraph) As Boolean
     ' 1. Check if Word recognizes this paragraph as an automatic Bullet / Numbered / Multilevel List
@@ -184,11 +286,13 @@ Sub RapikanSpasiDanFormat()
             .Text = " " & p
             .Replacement.Text = CStr(p)
             .Execute Replace:=wdReplaceAll
-        Next p
-    Next
+        End With
+    Next p
 
     Application.ScreenUpdating = True
-    MsgBox "Format spasi berhasil dirapikan: Spasi 1.5 diterapkan, spasi ganda dan spasi sebelum tanda baca dibersihkan.", vbInformation, "Rapikan Spasi"
+    If Not isSilentExecution Then
+        MsgBox "Format spasi berhasil dirapikan: Spasi 1.5 diterapkan, spasi ganda dan spasi sebelum tanda baca dibersihkan.", vbInformation, "Rapikan Spasi"
+    End If
 End Sub
 
 ' ==============================================================================
@@ -230,5 +334,7 @@ Sub NonBreakingSpaceSatuanTeknik()
     Next u
 
     Application.ScreenUpdating = True
-    MsgBox "Non-breaking space berhasil dipasang pada satuan teknik (angka dan satuan tidak akan terputus antar baris).", vbInformation, "Satuan Teknik Rapi"
+    If Not isSilentExecution Then
+        MsgBox "Non-breaking space berhasil dipasang pada satuan teknik (angka dan satuan tidak akan terputus antar baris).", vbInformation, "Satuan Teknik Rapi"
+    End If
 End Sub

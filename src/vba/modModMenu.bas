@@ -50,45 +50,49 @@ Sub ErzyshModMenu()
               " 10. Format Tabel Akademik APA 7th Edition" & vbCrLf & _
               " 11. Kunci Baris Tabel (Cegah Terpotong Halaman)" & vbCrLf & _
               " 12. AutoFit Tabel Lebar Halaman (100% Margin)" & vbCrLf & _
-              " 13. Tambah Shading Zebra Baris Tabel" & vbCrLf
+              " 13. Tambah Shading Zebra Baris Tabel" & vbCrLf & _
+              " 14. Ganti Warna Header Tabel (Preset / HEX)" & vbCrLf & _
+              " 15. Simpan / Copy Style Tabel ke Preset" & vbCrLf & _
+              " 16. Terapkan Preset Tabel / Reset BJ 41" & vbCrLf
               
     hudText = hudText & " [MATEMATIKA & LATEX]" & vbCrLf & _
-              " 14. Format Equation TNR/Cambria (Ctrl+Shift+E)" & vbCrLf & _
-              " 15. Konversi Instan LaTeX ke Eq (Ctrl+Shift+L)" & vbCrLf & _
-              " 16. Nomori Persamaan Tepi Kanan (1.1)" & vbCrLf
+              " 17. Format Equation TNR/Cambria (Ctrl+Shift+E)" & vbCrLf & _
+              " 18. Konversi Instan LaTeX ke Eq (Ctrl+Shift+L)" & vbCrLf & _
+              " 19. Nomori Persamaan Tepi Kanan (1.1)" & vbCrLf
               
     hudText = hudText & " [TATA LETAK & TIPOGRAFI]" & vbCrLf & _
-              " 17. Indentasi Pintar 1 cm (Ctrl+Shift+I)" & vbCrLf & _
-              " 18. Set Margin Skripsi Standard (4-4-3-3 cm)" & vbCrLf & _
-              " 19. Set Margin Standard (3-3-3-3 cm)" & vbCrLf & _
-              " 20. Rapikan Spasi 1.5 & Format Kotor" & vbCrLf & _
-              " 21. Non-Breaking Space Satuan Teknik (kg, MPa, mm)" & vbCrLf
+              " 20. Indentasi Pintar 1 cm (Ctrl+Shift+I)" & vbCrLf & _
+              " 21. Set Margin Skripsi Standard (4-4-3-3 cm)" & vbCrLf & _
+              " 22. Set Margin Standard (3-3-3-3 cm)" & vbCrLf & _
+              " 23. Rapikan Spasi 1.5 & Format Kotor" & vbCrLf & _
+              " 24. Non-Breaking Space Satuan Teknik (kg, MPa, mm)" & vbCrLf
               
     hudText = hudText & " [CAPTION & PENOMORAN]" & vbCrLf & _
-              " 22. Pasang Counter BAB Otomatis" & vbCrLf & _
-              " 23. Sisip Caption Gambar (Ctrl+Shift+C)" & vbCrLf & _
-              " 24. Sisip Caption Tabel" & vbCrLf & _
-              " 25. Sisip Caption Persamaan" & vbCrLf & _
-              " 26. Sisip Caption Sumber Format Miring" & vbCrLf & _
-              " 27. Sisip Rujukan Gambar / Tabel (Cross-ref)" & vbCrLf & _
-              " 28. Update Semua Nomor & Daftar Isi (Ctrl+Shift+U)" & vbCrLf
+              " 25. Pasang Counter BAB Otomatis" & vbCrLf & _
+              " 26. Sisip Caption Gambar (Ctrl+Shift+C)" & vbCrLf & _
+              " 27. Sisip Caption Tabel" & vbCrLf & _
+              " 28. Sisip Caption Persamaan" & vbCrLf & _
+              " 29. Sisip Caption Sumber Format Miring" & vbCrLf & _
+              " 30. Sisip Rujukan Gambar / Tabel (Cross-ref)" & vbCrLf & _
+              " 31. Update Semua Nomor & Daftar Isi (Ctrl+Shift+U)" & vbCrLf
               
     hudText = hudText & " [AI COPILOT - GEMINI 3.5 FLASH LITE]" & vbCrLf & _
-              " 29. AI Poles Gaya Bahasa Akademik (Ctrl+Shift+A)" & vbCrLf & _
-              " 30. AI Konversi Teks Deskripsi -> Rumus LaTeX" & vbCrLf & _
-              " 31. AI Terjemahkan Paragraf Abstrak ID <-> EN" & vbCrLf & _
-              " 32. AI Koreksi Tata Bahasa & Ejaan (Proofreader)" & vbCrLf & _
-              " 33. AI Generate Abstrak Terstruktur Skripsi" & vbCrLf & _
-              " 34. Atur / Perbarui Gemini API Key" & vbCrLf
+              " 32. AI Poles Gaya Bahasa Akademik (Ctrl+Shift+A)" & vbCrLf & _
+              " 33. AI Konversi Teks Deskripsi -> Rumus LaTeX" & vbCrLf & _
+              " 34. AI Terjemahkan Paragraf Abstrak ID <-> EN" & vbCrLf & _
+              " 35. AI Koreksi Tata Bahasa & Ejaan (Proofreader)" & vbCrLf & _
+              " 36. AI Generate Abstrak Terstruktur Skripsi" & vbCrLf & _
+              " 37. Atur / Perbarui Gemini API Key" & vbCrLf
               
     hudText = hudText & " [SISTEM, LISENSI & UPDATER]" & vbCrLf & _
-              " 35. Ulangi Macro Terakhir ala AutoCAD (Ctrl+Shift+R)" & vbCrLf & _
-              " 36. Pasang Semua Hotkey Utama ke Normal.dotm" & vbCrLf & _
-              " 37. Cek Update Rilis Terbaru di GitHub" & vbCrLf & _
-              " 38. Info Lisensi Perangkat / Status HWID" & vbCrLf & _
-              IIf(tier = "OWNER", " 39. [DEV] Generate Kunci Lisensi untuk User Lain" & vbCrLf, "") & _
+              " 38. Ulangi Macro Terakhir ala AutoCAD (Ctrl+Shift+R)" & vbCrLf & _
+              " 39. Repeat Macro per Cakupan Halaman (Ctrl+Shift+B)" & vbCrLf & _
+              " 40. Pasang Semua Hotkey Utama ke Normal.dotm" & vbCrLf & _
+              " 41. Cek Update Rilis Terbaru di GitHub" & vbCrLf & _
+              " 42. Info Lisensi Perangkat / Status HWID" & vbCrLf & _
+              IIf(tier = "OWNER", " 43. [DEV] Generate Kunci Lisensi untuk User Lain" & vbCrLf, "") & _
               "-------------------------------------------------" & vbCrLf & _
-              "Masukkan angka pilihan (1 - " & IIf(tier = "OWNER", "39", "38") & "):"
+              "Masukkan angka pilihan (1 - " & IIf(tier = "OWNER", "43", "42") & "):"
 
     Dim pilihan As String
     pilihan = InputBox(hudText, "Erzysh Mod Menu HUD", lastChoice)
@@ -116,42 +120,46 @@ Sub ErzyshModMenu()
         Case "11": KunciBarisTabel
         Case "12": AutoFitTabelLebarHalaman
         Case "13": TambahZebraShadingTabel
+        Case "14": UbahWarnaHeaderTabel
+        Case "15": SimpanPresetTabel
+        Case "16": TerapkanPresetTabel
         
         ' Matematika
-        Case "14": FormatEquationTNR
-        Case "15": ConvertLatexMarkdown
-        Case "16": NomoriPersamaanTepiKanan
+        Case "17": FormatEquationTNR
+        Case "18": ConvertLatexMarkdown
+        Case "19": NomoriPersamaanTepiKanan
         
         ' Tipografi
-        Case "17": FormatIndentasiPintar
-        Case "18": SetMarginSkripsiStandard
-        Case "19": SetMarginStandard3333
-        Case "20": RapikanSpasiDanFormat
-        Case "21": NonBreakingSpaceSatuanTeknik
+        Case "20": FormatIndentasiPintar
+        Case "21": SetMarginSkripsiStandard
+        Case "22": SetMarginStandard3333
+        Case "23": RapikanSpasiDanFormat
+        Case "24": NonBreakingSpaceSatuanTeknik
         
         ' Caption
-        Case "22": PasangCounterBab
-        Case "23": SisipCaptionGambar
-        Case "24": SisipCaptionTabel
-        Case "25": SisipCaptionPersamaan
-        Case "26": SisipCaptionSumber
-        Case "27": SisipCrossReferenceGambar
-        Case "28": UpdateSemuaNomorDokumen
+        Case "25": PasangCounterBab
+        Case "26": SisipCaptionGambar
+        Case "27": SisipCaptionTabel
+        Case "28": SisipCaptionPersamaan
+        Case "29": SisipCaptionSumber
+        Case "30": SisipCrossReferenceGambar
+        Case "31": UpdateSemuaNomorDokumen
         
         ' AI Copilot
-        Case "29": AICopilotPolesAkademik
-        Case "30": AICopilotTeksKeLatex
-        Case "31": AICopilotTerjemahkanAbstrak
-        Case "32": AICopilotPeriksaTataBahasa
-        Case "33": AICopilotGenerateAbstrak
-        Case "34": AICopilotAturApiKey
+        Case "32": AICopilotPolesAkademik
+        Case "33": AICopilotTeksKeLatex
+        Case "34": AICopilotTerjemahkanAbstrak
+        Case "35": AICopilotPeriksaTataBahasa
+        Case "36": AICopilotGenerateAbstrak
+        Case "37": AICopilotAturApiKey
         
         ' Sistem & Update
-        Case "35": UlangiMacroTerakhir
-        Case "36": PasangSemuaHotkeySekaligus
-        Case "37": CekUpdateGitHubManual
-        Case "38": TampilkanStatusLisensi
-        Case "39"
+        Case "38": UlangiMacroTerakhir
+        Case "39": UlangiMacroBatch
+        Case "40": PasangSemuaHotkeySekaligus
+        Case "41": CekUpdateGitHubManual
+        Case "42": TampilkanStatusLisensi
+        Case "43"
             If tier = "OWNER" Then
                 ErzyshGenerateLicenseForUser
             Else

@@ -13,6 +13,10 @@ Public Sub OnRibbonButtonClick(control As Object)
         ' Group: Menu & Repeat
         Case "btnModMenu": ErzyshModMenu
         Case "btnRepeat": UlangiMacroTerakhir
+        Case "btnRepeatCurrentPage": UlangiMacroHalamanIni
+        Case "btnRepeatFromHereToEnd": UlangiMacroHalamanIniSampaiSelesai
+        Case "btnRepeatAllPages": UlangiMacroSemuaHalaman
+        Case "btnRepeatBatch": UlangiMacroBatch
         Case "btnHotkeys": PasangSemuaHotkeySekaligus
         
         ' Group: Template Skripsi
@@ -34,6 +38,9 @@ Public Sub OnRibbonButtonClick(control As Object)
         Case "btnTableAntiSplit": KunciBarisTabel
         Case "btnTableAutoFit": AutoFitTabelLebarHalaman
         Case "btnTableZebra": TambahZebraShadingTabel
+        Case "btnTableHeaderColor": UbahWarnaHeaderTabel
+        Case "btnTableSavePreset": SimpanPresetTabel
+        Case "btnTableApplyPreset": TerapkanPresetTabel
         
         ' Group: Equations & LaTeX
         Case "btnEqLatex": ConvertLatexMarkdown

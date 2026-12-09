@@ -54,6 +54,11 @@ $word.Visible = $false
 $word.DisplayAlerts = 0 # wdAlertsNone
 
 try {
+    # Unload any already-loaded Erzysh add-in in this COM session so BakeHotkeysForBuild runs on the new template
+    foreach ($ai in @($word.AddIns)) {
+        if ($ai.Name -like "*Erzysh*") { $ai.Installed = $false }
+    }
+
     # 1. Create a fresh document and save as .dotm template
     $doc = $word.Documents.Add()
     # 15 = wdFormatXMLTemplateMacroEnabled (.dotm)
@@ -68,6 +73,9 @@ try {
         $doc.VBProject.VBComponents.Import($file.FullName) | Out-Null
     }
 
+    Write-Host "  -> Baking default hotkeys into template..." -ForegroundColor DarkGray
+    $word.Run("modHotkeys.BakeHotkeysForBuild") | Out-Null
+    $doc.Saved = $false
     $doc.Save()
     $doc.Close()
     Write-Host "[OK] All VBA modules successfully imported and compiled." -ForegroundColor Green
@@ -134,9 +142,15 @@ $wordVerify.DisplayAlerts = 0
 try {
     $docVerify = $wordVerify.Documents.Open($distDotm, $false, $true) # ReadOnly
     $componentCount = $docVerify.VBProject.VBComponents.Count
+    $wordVerify.CustomizationContext = $docVerify
+    $kbCount = $wordVerify.KeyBindings.Count
+    if ($kbCount -lt 11) {
+        throw "Expected at least 11 baked KeyBindings in .dotm, found $kbCount"
+    }
     $docVerify.Close(0)
     Write-Host "[OK] Verification passed: Word successfully opened the .dotm template." -ForegroundColor Green
     Write-Host "  -> Total VBComponents loaded: $componentCount" -ForegroundColor Green
+    Write-Host "  -> Total KeyBindings baked: $kbCount" -ForegroundColor Green
 }
 catch {
     Write-Error "Verification failed: Word could not open the built .dotm: $_"

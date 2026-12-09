@@ -27,7 +27,9 @@ const Shell = {
   run(cmd: string | string[], opts: { cwd?: string } = {}) {
     const res = this.exec(cmd, opts);
     if (!res.success) {
-      throw new Error(`Command failed: ${Array.isArray(cmd) ? cmd.join(" ") : cmd}\n${res.error}`);
+      throw new Error(
+        `Command failed: ${Array.isArray(cmd) ? cmd.join(" ") : cmd}\n${res.error}`,
+      );
     }
     return res.output;
   },
@@ -55,12 +57,18 @@ const ui = {
 // --- 🤖 AI RELEASE COPILOT ---
 function resolveApiKey(): string {
   if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;
-  if (process.env.NEXT_PUBLIC_GEMINI_API_KEY) return process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+  if (process.env.NEXT_PUBLIC_GEMINI_API_KEY)
+    return process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
   // Auto-discover from user's primary repo at C:\SHEVA\Project\erzysh\.env.local
   const envPath = "C:\\SHEVA\\Project\\erzysh\\.env.local";
   try {
-    const proc = Bun.spawnSync(["powershell", "-NoProfile", "-Command", `if (Test-Path '${envPath}') { Get-Content '${envPath}' }`]);
+    const proc = Bun.spawnSync([
+      "powershell",
+      "-NoProfile",
+      "-Command",
+      `if (Test-Path '${envPath}') { Get-Content '${envPath}' }`,
+    ]);
     const text = proc.stdout.toString();
     const match = text.match(/GEMINI_API_KEY=["']?([^"'\r\n]+)/);
     if (match && match[1]) {
@@ -77,7 +85,9 @@ const AIManager = {
 
   async generateReleaseData(oldVersion: string, diff: string) {
     if (!this.API_KEY) {
-      ui.warn("No GEMINI_API_KEY found in environment or C:\\SHEVA\\Project\\erzysh\\.env.local. Using automated semantic fallback.");
+      ui.warn(
+        "No GEMINI_API_KEY found in environment or C:\\SHEVA\\Project\\erzysh\\.env.local. Using automated semantic fallback.",
+      );
       const parts = oldVersion.split(".").map(Number);
       parts[2] = (parts[2] || 0) + 1;
       const nextVer = parts.join(".");
@@ -89,7 +99,10 @@ const AIManager = {
     }
 
     ui.info(`Generating release metadata with Gemini (${this.MODEL})...`);
-    const cleanDiff = diff.length > 25000 ? `${diff.substring(0, 25000)}\n... (truncated)` : diff;
+    const cleanDiff =
+      diff.length > 25000
+        ? `${diff.substring(0, 25000)}\n... (truncated)`
+        : diff;
 
     const prompt = `
       You are the DevOps Lead and AI Copilot for "Erzysh VBA Tools" (Microsoft Word Add-in).
@@ -130,7 +143,9 @@ const AIManager = {
         changelog: `${parsed.changelog.trim()}\n\n`,
       };
     } catch (e: any) {
-      ui.warn(`Gemini AI Copilot failed: ${e.message}. Falling back to patch bump.`);
+      ui.warn(
+        `Gemini AI Copilot failed: ${e.message}. Falling back to patch bump.`,
+      );
       const parts = oldVersion.split(".").map(Number);
       parts[2] = (parts[2] || 0) + 1;
       const nextVer = parts.join(".");
@@ -145,9 +160,15 @@ const AIManager = {
 
 // --- 🚀 RELEASE PIPELINE RUNNER ---
 async function main() {
-  console.log("\x1b[36m=====================================================\x1b[0m");
-  console.log("\x1b[36m  ⚡ ERZYSH VBA TOOLS - AI COPILOT RELEASE PIPELINE ⚡ \x1b[0m");
-  console.log("\x1b[36m=====================================================\x1b[0m");
+  console.log(
+    "\x1b[36m=====================================================\x1b[0m",
+  );
+  console.log(
+    "\x1b[36m  ⚡ ERZYSH VBA TOOLS - AI COPILOT RELEASE PIPELINE ⚡ \x1b[0m",
+  );
+  console.log(
+    "\x1b[36m=====================================================\x1b[0m",
+  );
 
   const paths = {
     pkg: join(root, "package.json"),
@@ -213,14 +234,23 @@ async function main() {
 
   // 4. Rebuild the .dotm template
   ui.info("Compiling final release DOTM artifact...");
-  Shell.run(["powershell", "-ExecutionPolicy", "Bypass", "-File", paths.buildPs1]);
+  Shell.run([
+    "powershell",
+    "-ExecutionPolicy",
+    "Bypass",
+    "-File",
+    paths.buildPs1,
+  ]);
   ui.success("dist/ErzyshVBATools.dotm compiled with updated version.");
 
   // STEP 5: Git Commit & Tagging
   ui.step(5, 5, "Git Commit & Tag Creation");
   Shell.run("git add .", { cwd: root });
 
-  const commitStatus = Shell.exec(["git", "commit", "-m", releaseData.commitMessage], { cwd: root });
+  const commitStatus = Shell.exec(
+    ["git", "commit", "-m", releaseData.commitMessage],
+    { cwd: root },
+  );
   if (commitStatus.success) {
     ui.success(`Committed changes: ${releaseData.commitMessage}`);
   } else {
@@ -228,18 +258,31 @@ async function main() {
   }
 
   const tagName = `v${releaseData.version}`;
-  const tagStatus = Shell.exec(["git", "tag", "-a", tagName, "-m", `Release ${tagName}`], { cwd: root });
+  const tagStatus = Shell.exec(
+    ["git", "tag", "-a", tagName, "-m", `Release ${tagName}`],
+    { cwd: root },
+  );
   if (tagStatus.success) {
     ui.success(`Created git tag: ${tagName}`);
   } else {
     ui.warn(`Git tag ${tagName} may already exist.`);
   }
 
-  console.log("\n\x1b[32m=====================================================\x1b[0m");
-  console.log(`\x1b[32m  🎉 RELEASE v${releaseData.version} PREPARED SUCCESSFULLY!\x1b[0m`);
-  console.log("\x1b[32m=====================================================\x1b[0m");
-  console.log("\x1b[36mTo push this release and trigger GitHub Actions CI/CD:\x1b[0m");
-  console.log(`  \x1b[33mgit push origin main && git push origin ${tagName}\x1b[0m\n`);
+  console.log(
+    "\n\x1b[32m=====================================================\x1b[0m",
+  );
+  console.log(
+    `\x1b[32m  🎉 RELEASE v${releaseData.version} PREPARED SUCCESSFULLY!\x1b[0m`,
+  );
+  console.log(
+    "\x1b[32m=====================================================\x1b[0m",
+  );
+  console.log(
+    "\x1b[36mTo push this release and trigger GitHub Actions CI/CD:\x1b[0m",
+  );
+  console.log(
+    `  \x1b[33mgit push origin main && git push origin ${tagName}\x1b[0m\n`,
+  );
 }
 
 main().catch((err) => {

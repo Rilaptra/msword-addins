@@ -35,7 +35,9 @@ Sub FormatEquationTNR()
 
     ' Validate if there is at least one Equation in the selection / cursor position
     If Selection.OMaths.Count = 0 Then
-        MsgBox "Tidak ada Equation maupun sintaks LaTeX ($...$ / \[...\]) pada blok seleksi / posisi kursor!", vbExclamation, "Warning"
+        If Not isSilentExecution Then
+            MsgBox "Tidak ada Equation maupun sintaks LaTeX ($...$ / \[...\]) pada blok seleksi / posisi kursor!", vbExclamation, "Warning"
+        End If
         Exit Sub
     End If
 
@@ -250,8 +252,10 @@ Public Sub ApplyEquationFont(ByVal eq As OMath, ByVal doc As Document, ByVal fon
     
     Select Case fontKey
         Case "T"
-            ' Ubah ke Normal Text + paksa Times New Roman
+            ' Bersihkan spasi TNR sebelumnya agar idempoten, ubah ke Normal Text, lalu tambah spasi operator
+            RemoveTnrEquationSpaces eq, doc
             eq.ConvertToNormalText
+            ApplyTnrEquationSpaces eq, doc
             With eq.Range.Font
                 .Name = "Times New Roman"
                 .NameAscii = "Times New Roman"
@@ -260,7 +264,8 @@ Public Sub ApplyEquationFont(ByVal eq As OMath, ByVal doc As Document, ByVal fon
             End With
             
         Case "C"
-            ' Kembalikan ke Math Text standar Word + Font Default Equation (Cambria Math)
+            ' Hapus seluruh spasi operator TNR agar kembali persis ke Cambria Math default tanpa tambahan apapun
+            RemoveTnrEquationSpaces eq, doc
             defaultMathFont = doc.OMathFontName
             If Len(Trim$(defaultMathFont)) = 0 Then defaultMathFont = "Cambria Math"
             
@@ -274,6 +279,139 @@ Public Sub ApplyEquationFont(ByVal eq As OMath, ByVal doc As Document, ByVal fon
             
         ' Case "K": Jangan ubah sifat maupun jenis font
     End Select
+End Sub
+
+Private Sub RemoveTnrEquationSpaces(ByVal eq As OMath, ByVal doc As Document)
+    On Error Resume Next
+    Dim spRel As String, spBin As String
+    spRel = ChrW(&H2005)
+    spBin = ChrW(&H2009)
+
+    Dim p As Long
+    Dim ch As String
+    For p = eq.Range.End - 1 To eq.Range.Start Step -1
+        ch = doc.Range(p, p + 1).Text
+        If ch = spRel Or ch = spBin Then
+            doc.Range(p, p + 1).Delete
+        End If
+    Next p
+    On Error GoTo 0
+End Sub
+
+Private Sub CollectMathArgStarts(ByVal fns As OMathFunctions, ByVal argStarts As Object)
+    On Error Resume Next
+    Dim fi As Long, ai As Long
+    Dim fn As OMathFunction
+    Dim arg As OMath
+    For fi = 1 To fns.Count
+        Set fn = fns(fi)
+        If fn.Type <> wdOMathFunctionNormalText Then
+            For ai = 1 To fn.Args.Count
+                Set arg = fn.Args(ai)
+                argStarts(arg.Range.Start) = True
+                CollectMathArgStarts arg.Functions, argStarts
+            Next ai
+        End If
+    Next fi
+    On Error GoTo 0
+End Sub
+
+Private Sub ApplyTnrEquationSpaces(ByVal eq As OMath, ByVal doc As Document)
+    On Error Resume Next
+    Dim spRel As String, spBin As String
+    spRel = ChrW(&H2005) ' Four-Per-Em Space (0.25 em)
+    spBin = ChrW(&H2009) ' Thin Space (0.20 em)
+
+    Dim relOps As String, binOps As String, unarySignOps As String, unaryPrevChars As String
+    relOps = "=<> " & ChrW(8804) & ChrW(8805) & ChrW(8800) & ChrW(8776) & ChrW(8801) & ChrW(8764) & _
+             ChrW(8594) & ChrW(8592) & ChrW(8596) & ChrW(8658) & ChrW(8660)
+    relOps = Replace(relOps, " ", "")
+
+    binOps = "+-" & ChrW(8722) & ChrW(215) & ChrW(247) & ChrW(177) & ChrW(8723) & ChrW(183) & ChrW(8729)
+    unarySignOps = "+-" & ChrW(8722) & ChrW(177) & ChrW(8723)
+    unaryPrevChars = "([{,;:" & relOps & binOps
+
+    Dim argStarts As Object
+    Set argStarts = CreateObject("Scripting.Dictionary")
+    CollectMathArgStarts eq.Functions, argStarts
+
+    Dim eqStart As Long, eqEnd As Long
+    eqStart = eq.Range.Start
+    eqEnd = eq.Range.End
+
+    Dim p As Long, scanPos As Long
+    Dim ch As String, prevCh As String, nextCh As String, backCh As String
+    Dim spToUse As String
+    Dim isUnary As Boolean
+
+    For p = eqEnd - 1 To eqStart Step -1
+        ch = doc.Range(p, p + 1).Text
+        If Len(ch) <> 1 Then GoTo NextChar
+
+        If p > eqStart Then
+            prevCh = doc.Range(p - 1, p).Text
+        Else
+            prevCh = ""
+        End If
+
+        If p + 1 < eqEnd Then
+            nextCh = doc.Range(p + 1, p + 1 + 1).Text
+        Else
+            nextCh = ""
+        End If
+
+        spToUse = ""
+
+        If InStr(1, relOps, ch, vbBinaryCompare) > 0 Then
+            If (ch = "<" Or ch = ">") And _
+               (InStr(1, "<>=", prevCh, vbBinaryCompare) > 0 Or InStr(1, "<>=", nextCh, vbBinaryCompare) > 0) Then
+                spToUse = ""
+            Else
+                spToUse = spRel
+            End If
+        ElseIf InStr(1, binOps, ch, vbBinaryCompare) > 0 Then
+            isUnary = False
+            If InStr(1, unarySignOps, ch, vbBinaryCompare) > 0 Then
+                If p = eqStart Or argStarts.exists(p) Then
+                    isUnary = True
+                Else
+                    scanPos = p - 1
+                    Do While scanPos >= eqStart
+                        backCh = doc.Range(scanPos, scanPos + 1).Text
+                        If backCh = " " Or backCh = Chr$(160) Or backCh = spRel Or backCh = spBin Then
+                            scanPos = scanPos - 1
+                        Else
+                            Exit Do
+                        End If
+                    Loop
+                    If scanPos < eqStart Then
+                        isUnary = True
+                    ElseIf InStr(1, unaryPrevChars, backCh, vbBinaryCompare) > 0 Then
+                        isUnary = True
+                    End If
+                End If
+            End If
+
+            If Not isUnary Then
+                spToUse = spBin
+            End If
+        End If
+
+        If Len(spToUse) > 0 Then
+            If p + 1 < eqEnd Then
+                If nextCh <> " " And nextCh <> Chr$(160) And nextCh <> spRel And nextCh <> spBin Then
+                    doc.Range(p + 1, p + 1).InsertBefore spToUse
+                End If
+            End If
+            If p > eqStart Then
+                If prevCh <> " " And prevCh <> Chr$(160) And prevCh <> spRel And prevCh <> spBin Then
+                    doc.Range(p, p).InsertBefore spToUse
+                End If
+            End If
+        End If
+NextChar:
+    Next p
+    On Error GoTo 0
 End Sub
 
 ' ==============================================================================
@@ -335,6 +473,7 @@ Public Sub ConvertLatexInTargetRange(ByVal doc As Document, ByVal targetRng As R
     Dim dollarCount As Long
     Dim origPagination As Boolean
     Dim undoRec As UndoRecord
+    Dim ownUndo As Boolean
     
     rangeText = targetRng.Text
     dollarCount = Len(rangeText) - Len(Replace(rangeText, "$", ""))
@@ -355,7 +494,8 @@ Public Sub ConvertLatexInTargetRange(ByVal doc As Document, ByVal targetRng As R
     Options.Pagination = False
     
     Set undoRec = Application.UndoRecord
-    If Not undoRec.IsRecordingCustomRecord Then
+    ownUndo = Not undoRec.IsRecordingCustomRecord
+    If ownUndo Then
         undoRec.StartCustomRecord "Konversi LaTeX ke Equation"
     End If
     
@@ -392,7 +532,7 @@ Public Sub ConvertLatexInTargetRange(ByVal doc As Document, ByVal targetRng As R
     End If
 
 CleanUp:
-    If undoRec.IsRecordingCustomRecord Then
+    If ownUndo And undoRec.IsRecordingCustomRecord Then
         undoRec.EndCustomRecord
     End If
     Options.Pagination = origPagination
@@ -580,6 +720,8 @@ Public Function LatexToLinearFast(ByVal tex As String) As String
         tex = Replace(tex, "\right", "")
         tex = Replace(tex, "\dfrac", "\frac")
         tex = Replace(tex, "\tfrac", "\frac")
+        tex = Replace(tex, "{,}", ",")
+        tex = Replace(tex, "{.}", ".")
 
         ' Perintah spasi LaTeX
         tex = Replace(tex, "\qquad", "  ")
@@ -655,7 +797,14 @@ Public Function LatexToLinearFast(ByVal tex As String) As String
                     tex = regExCache.Replace(tex, "($1\vec)")
                 End If
 
-                If tex = prevTex Then Exit For
+                If tex = prevTex Then
+                    ' Fallback: ubah kurung kurawal terdalam yang tersisa agar struktur luar (mis. \frac) bisa diproses di pass berikutnya
+                    If InStr(tex, "{") > 0 Then
+                        regExCache.Pattern = "\{([^{}]*)\}"
+                        tex = regExCache.Replace(tex, "($1)")
+                    End If
+                    If tex = prevTex Then Exit For
+                End If
             Next pass
         End If
         
@@ -695,7 +844,9 @@ End Function
 Sub NomoriPersamaanTepiKanan()
     If Documents.Count = 0 Then Exit Sub
     If Selection.OMaths.Count = 0 Then
-        MsgBox "Kursor harus berada di dalam Equation!", vbExclamation, "Nomori Persamaan"
+        If Not isSilentExecution Then
+            MsgBox "Kursor harus berada di dalam Equation!", vbExclamation, "Nomori Persamaan"
+        End If
         Exit Sub
     End If
 
@@ -746,7 +897,7 @@ Sub NomoriPersamaanTepiKanan()
     End If
     
     eq.BuildUp
-    If Not isRepeatExecution Then
+    If Not isRepeatExecution And Not isSilentExecution Then
         MsgBox "Penomoran persamaan di tepi kanan baris berhasil dipasang.", vbInformation, "Nomor Persamaan"
     End If
 End Sub

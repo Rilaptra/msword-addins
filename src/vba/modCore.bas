@@ -15,6 +15,7 @@ Public Const GITHUB_REPO_NAME As String = "msword-addins"
 ' Flags for internal execution state
 Public isRepeatExecution As Boolean
 Public isSilentExecution As Boolean
+Public isBatchRepeatExecution As Boolean
 
 ' ==============================================================================
 ' 1. AUTO-EXEC & LIFECYCLE HOOKS
@@ -63,7 +64,18 @@ Sub UlangiMacroTerakhir()
     isRepeatExecution = True
     On Error GoTo ResetFlag
 
-    Select Case lastMacro
+    JalankanMacroByName lastMacro
+
+ResetFlag:
+    isRepeatExecution = False
+    If Err.Number <> 0 And Not isSilentExecution Then
+        MsgBox "Gagal menjalankan ulang macro '" & lastMacro & "'." & vbCrLf & _
+               "Error: " & Err.Description, vbExclamation, "Error Repeat Macro"
+    End If
+End Sub
+
+Private Sub JalankanMacroByName(ByVal macroName As String)
+    Select Case macroName
         ' Templates
         Case "BuatTemplateSkripsiLengkap": BuatTemplateSkripsiLengkap
         Case "BuatCoverSkripsi": BuatCoverSkripsi
@@ -84,6 +96,9 @@ Sub UlangiMacroTerakhir()
         Case "KunciBarisTabel": KunciBarisTabel
         Case "AutoFitTabelLebarHalaman": AutoFitTabelLebarHalaman
         Case "TambahZebraShadingTabel": TambahZebraShadingTabel
+        Case "UbahWarnaHeaderTabel": UbahWarnaHeaderTabel
+        Case "SimpanPresetTabel": SimpanPresetTabel
+        Case "TerapkanPresetTabel": TerapkanPresetTabel
         
         ' Equations & LaTeX
         Case "FormatEquationTNR": FormatEquationTNR
@@ -121,14 +136,244 @@ Sub UlangiMacroTerakhir()
         Case "TampilkanStatusLisensi": TampilkanStatusLisensi
         
         Case Else
-            Application.Run lastMacro
+            Application.Run macroName
+    End Select
+End Sub
+
+Public Sub UlangiMacroBatch()
+    If Documents.Count = 0 Then Exit Sub
+
+    Dim lastMacro As String
+    lastMacro = GetSetting("ErzyshVBA", "General", "LastMacro", "")
+    If Len(Trim$(lastMacro)) = 0 Then
+        MsgBox "Belum ada riwayat macro yang dijalankan sebelumnya!", vbExclamation, "Repeat Macro Batch (Ctrl+Shift+B)"
+        Exit Sub
+    End If
+
+    Dim curPage As Long
+    Dim totalPages As Long
+    curPage = Selection.Information(wdActiveEndPageNumber)
+    totalPages = Selection.Information(wdNumberOfPagesInDocument)
+
+    Dim defaultScope As String
+    defaultScope = GetSetting("ErzyshVBA", "General", "LastRepeatScope", "2")
+
+    Dim pilihan As String
+    pilihan = InputBox( _
+        "=== REPEAT LAST MACRO PER CAKUPAN HALAMAN ===" & vbCrLf & _
+        "Macro terakhir: " & lastMacro & vbCrLf & _
+        "Posisi saat ini: Halaman " & CStr(curPage) & " dari " & CStr(totalPages) & vbCrLf & vbCrLf & _
+        "Pilih cakupan halaman:" & vbCrLf & _
+        "1 = 1 Halaman Saat Ini (Halaman " & CStr(curPage) & ")" & vbCrLf & _
+        "2 = Halaman Ini Sampai Selesai (Halaman " & CStr(curPage) & " s/d " & CStr(totalPages) & ", sebelumnya tidak diubah)" & vbCrLf & _
+        "3 = Semua Halaman (Halaman 1 s/d " & CStr(totalPages) & ")" & vbCrLf & vbCrLf & _
+        "Masukkan angka (1 - 3):", "Repeat Macro Batch", defaultScope)
+
+    If StrPtr(pilihan) = 0 Then Exit Sub
+    pilihan = Trim$(pilihan)
+    If Len(pilihan) = 0 Then pilihan = defaultScope
+
+    Select Case pilihan
+        Case "1"
+            SaveSetting "ErzyshVBA", "General", "LastRepeatScope", "1"
+            UlangiMacroDenganCakupan "CURRENT_PAGE"
+        Case "2"
+            SaveSetting "ErzyshVBA", "General", "LastRepeatScope", "2"
+            UlangiMacroDenganCakupan "CURRENT_TO_END"
+        Case "3"
+            SaveSetting "ErzyshVBA", "General", "LastRepeatScope", "3"
+            UlangiMacroDenganCakupan "ALL_PAGES"
+        Case Else
+            MsgBox "Pilihan tidak valid! Masukkan angka 1, 2, atau 3.", vbExclamation, "Repeat Macro Batch"
+    End Select
+End Sub
+
+Public Sub UlangiMacroHalamanIni()
+    UlangiMacroDenganCakupan "CURRENT_PAGE"
+End Sub
+
+Public Sub UlangiMacroHalamanIniSampaiSelesai()
+    UlangiMacroDenganCakupan "CURRENT_TO_END"
+End Sub
+
+Public Sub UlangiMacroSemuaHalaman()
+    UlangiMacroDenganCakupan "ALL_PAGES"
+End Sub
+
+Public Sub UlangiMacroDenganCakupan(ByVal scopeMode As String)
+    If Documents.Count = 0 Then Exit Sub
+
+    Dim lastMacro As String
+    lastMacro = GetSetting("ErzyshVBA", "General", "LastMacro", "")
+    If Len(Trim$(lastMacro)) = 0 Then
+        MsgBox "Belum ada riwayat macro yang dijalankan sebelumnya!", vbExclamation, "Repeat Macro Batch"
+        Exit Sub
+    End If
+
+    If Selection.StoryType <> wdMainTextStory Then
+        MsgBox "Kursor harus berada di badan utama dokumen (bukan di Header/Footer/TextBox)!", vbExclamation, "Repeat Macro Batch"
+        Exit Sub
+    End If
+
+    Dim doc As Document
+    Set doc = ActiveDocument
+
+    Dim origStart As Long
+    origStart = Selection.Range.Start
+
+    Dim curPage As Long
+    Dim totalPages As Long
+    curPage = Selection.Information(wdActiveEndPageNumber)
+    totalPages = Selection.Information(wdNumberOfPagesInDocument)
+
+    ' Collapse selection before reading \Page bookmark while ScreenUpdating is active
+    Dim collapseRng As Range
+    Set collapseRng = doc.Range(origStart, origStart)
+    collapseRng.Select
+
+    Dim pageRng As Range
+    Set pageRng = doc.Bookmarks("\Page").Range
+
+    Dim scopeStart As Long
+    Dim scopeEnd As Long
+    Dim scopeLabel As String
+
+    Select Case UCase$(Trim$(scopeMode))
+        Case "CURRENT_PAGE"
+            scopeStart = pageRng.Start
+            scopeEnd = pageRng.End
+            scopeLabel = "Halaman " & CStr(curPage) & " saja"
+        Case "CURRENT_TO_END"
+            scopeStart = pageRng.Start
+            scopeEnd = doc.Content.End
+            scopeLabel = "Halaman " & CStr(curPage) & " s/d " & CStr(totalPages) & " (halaman sebelumnya tetap)"
+        Case "ALL_PAGES"
+            scopeStart = doc.Content.Start
+            scopeEnd = doc.Content.End
+            scopeLabel = "Semua Halaman (1 s/d " & CStr(totalPages) & ")"
+        Case Else
+            Exit Sub
     End Select
 
-ResetFlag:
+    If scopeEnd <= scopeStart Then
+        MsgBox "Rentang halaman target kosong.", vbExclamation, "Repeat Macro Batch"
+        Exit Sub
+    End If
+
+    Dim targetRng As Range
+    Set targetRng = doc.Range(scopeStart, scopeEnd)
+
+    Dim undoRec As UndoRecord
+    Dim ownUndo As Boolean
+    Set undoRec = Application.UndoRecord
+    ownUndo = Not undoRec.IsRecordingCustomRecord
+    If ownUndo Then
+        undoRec.StartCustomRecord "Repeat Batch: " & lastMacro
+    End If
+
+    Dim processedCount As Long
+    Dim itemTypeLabel As String
+    Dim errNum As Long
+    Dim errDesc As String
+    processedCount = 0
+    itemTypeLabel = ""
+
+    isRepeatExecution = True
+    isSilentExecution = True
+    isBatchRepeatExecution = True
+    Application.ScreenUpdating = False
+
+    On Error GoTo BatchCleanUp
+
+    Select Case lastMacro
+        ' Table macros: iterate each table starting within target scope
+        Case "FormatTabelTeknik", "FormatTabelAPA", "SetSpasiTabel15", "SetSpasiTabel10", _
+             "KunciBarisTabel", "AutoFitTabelLebarHalaman", "TambahZebraShadingTabel", _
+             "UbahWarnaHeaderTabel", "TerapkanPresetTabel"
+            itemTypeLabel = "tabel"
+            Dim tblList As New Collection
+            Dim tbl As Table
+            For Each tbl In targetRng.Tables
+                If tbl.Range.Start >= scopeStart And tbl.Range.Start < scopeEnd Then
+                    tblList.Add tbl
+                End If
+            Next tbl
+
+            Dim idx As Long
+            Dim cellRng As Range
+            For idx = 1 To tblList.Count
+                Set tbl = tblList(idx)
+                Set cellRng = tbl.Range.Cells(1).Range
+                cellRng.Collapse wdCollapseStart
+                cellRng.Select
+                JalankanMacroByName lastMacro
+                processedCount = processedCount + 1
+            Next idx
+
+        ' Single-equation macro: iterate each OMath within target scope
+        Case "NomoriPersamaanTepiKanan"
+            itemTypeLabel = "equation"
+            Dim omList As New Collection
+            Dim om As OMath
+            For Each om In targetRng.OMaths
+                If om.Range.Start >= scopeStart And om.Range.Start < scopeEnd Then
+                    omList.Add om
+                End If
+            Next om
+
+            Dim omIdx As Long
+            For omIdx = 1 To omList.Count
+                Set om = omList(omIdx)
+                om.Range.Select
+                JalankanMacroByName lastMacro
+                processedCount = processedCount + 1
+            Next omIdx
+
+        ' Range / Paragraph / Multi-Equation macros
+        Case "FormatIndentasiPintar", "FormatEquationTNR", "ConvertLatexMarkdown", _
+             "RapikanSpasiDanFormat", "NonBreakingSpaceSatuanTeknik", _
+             "FormatHeading1Bab", "FormatHeading2SubBab", "FormatHeading3SubSubBab", _
+             "AICopilotPolesAkademik", "AICopilotTeksKeLatex", "AICopilotTerjemahkanAbstrak", _
+             "AICopilotPeriksaTataBahasa", "AICopilotGenerateAbstrak"
+            targetRng.Select
+            JalankanMacroByName lastMacro
+            processedCount = 1
+
+        ' Other / Document-wide macros
+        Case Else
+            JalankanMacroByName lastMacro
+            processedCount = 1
+    End Select
+
+BatchCleanUp:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+
     isRepeatExecution = False
-    If Err.Number <> 0 And Not isSilentExecution Then
-        MsgBox "Gagal menjalankan ulang macro '" & lastMacro & "'." & vbCrLf & _
-               "Error: " & Err.Description, vbExclamation, "Error Repeat Macro"
+    isSilentExecution = False
+    isBatchRepeatExecution = False
+
+    If ownUndo And undoRec.IsRecordingCustomRecord Then
+        undoRec.EndCustomRecord
+    End If
+
+    If origStart > doc.Content.End Then origStart = doc.Content.End
+    doc.Range(origStart, origStart).Select
+    Application.ScreenUpdating = True
+
+    If errNum <> 0 Then
+        MsgBox "Gagal menjalankan batch repeat '" & lastMacro & "' pada " & scopeLabel & "." & vbCrLf & _
+               "Error: " & errDesc, vbExclamation, "Error Repeat Batch"
+    ElseIf Len(itemTypeLabel) > 0 Then
+        If processedCount = 0 Then
+            MsgBox "Tidak ditemukan " & itemTypeLabel & " pada cakupan: " & scopeLabel & ".", vbInformation, "Repeat Macro Batch"
+        Else
+            MsgBox "Selesai! Macro '" & lastMacro & "' diterapkan ke " & CStr(processedCount) & " " & itemTypeLabel & "." & vbCrLf & _
+                   "Cakupan: " & scopeLabel, vbInformation, "Repeat Macro Batch"
+        End If
+    Else
+        MsgBox "Selesai! Macro '" & lastMacro & "' diterapkan pada cakupan: " & scopeLabel & ".", vbInformation, "Repeat Macro Batch"
     End If
 End Sub
 

@@ -50,18 +50,18 @@
 
 ## ⌨️ Default Keyboard Shortcuts
 
-| Shortcut | Action | Description |
-| :--- | :--- | :--- |
-| `Ctrl + Shift + M` | **Erzysh Mod Menu** | Buka panel Mod Menu HUD utama |
-| `Ctrl + Shift + T` | **Format Tabel BJ 41** | Format tabel teknik standar BJ 41 (Header emas, border split) |
-| `Ctrl + Shift + E` | **Format Equation** | Ubah font equation (TNR / Cambria Math) & mode (Inline / Display) |
-| `Ctrl + Shift + L` | **Convert LaTeX** | Ubah LaTeX Markdown (`$...$`, `$$...$$`, `\[...\]`) ke Equation Word |
-| `Ctrl + Shift + I` | **Indentasi Pintar** | List = Hanging 1 cm, Paragraf biasa = First line 1 cm |
-| `Ctrl + Shift + R` | **Repeat Command** | Ulangi macro terakhir secara instan ala AutoCAD (Tanpa Prompt) |
-| `Ctrl + Shift + C` | **Caption Gambar** | Sisipkan caption gambar otomatis dengan counter BAB |
-| `Ctrl + Shift + U` | **Update Semua Nomor** | Segarkan seluruh nomor Gambar, Tabel, Bab, dan Daftar Isi |
-| `Ctrl + Shift + A` | **AI Copilot** | Poles gaya bahasa kalimat menjadi formal akademik (Gemini AI) |
-| `Ctrl + Shift + H` | **Hotkey Manager** | Konfigurasi atau ubah pintasan keyboard |
+| Shortcut           | Action                 | Description                                                          |
+| :----------------- | :--------------------- | :------------------------------------------------------------------- |
+| `Ctrl + Shift + M` | **Erzysh Mod Menu**    | Buka panel Mod Menu HUD utama                                        |
+| `Ctrl + Shift + T` | **Format Tabel BJ 41** | Format tabel teknik standar BJ 41 (Header emas, border split)        |
+| `Ctrl + Shift + E` | **Format Equation**    | Ubah font equation (TNR / Cambria Math) & mode (Inline / Display)    |
+| `Ctrl + Shift + L` | **Convert LaTeX**      | Ubah LaTeX Markdown (`$...$`, `$$...$$`, `\[...\]`) ke Equation Word |
+| `Ctrl + Shift + I` | **Indentasi Pintar**   | List = Hanging 1 cm, Paragraf biasa = First line 1 cm                |
+| `Ctrl + Shift + R` | **Repeat Command**     | Ulangi macro terakhir secara instan ala AutoCAD (Tanpa Prompt)       |
+| `Ctrl + Shift + C` | **Caption Gambar**     | Sisipkan caption gambar otomatis dengan counter BAB                  |
+| `Ctrl + Shift + U` | **Update Semua Nomor** | Segarkan seluruh nomor Gambar, Tabel, Bab, dan Daftar Isi            |
+| `Ctrl + Shift + A` | **AI Copilot**         | Poles gaya bahasa kalimat menjadi formal akademik (Gemini AI)        |
+| `Ctrl + Shift + H` | **Hotkey Manager**     | Konfigurasi atau ubah pintasan keyboard                              |
 
 ---
 
@@ -78,7 +78,7 @@
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts/install.ps1
    ```
-   *This compiles the latest VBA modules and installs `ErzyshVBATools.dotm` directly to your Microsoft Word `STARTUP` folder (`%APPDATA%\Microsoft\Word\STARTUP`).*
+   _This compiles the latest VBA modules and installs `ErzyshVBATools.dotm` directly to your Microsoft Word `STARTUP` folder (`%APPDATA%\Microsoft\Word\STARTUP`)._
 3. Restart Microsoft Word. The **ERZYSH TOOLS** tab will appear on your Ribbon bar automatically!
 
 ### Method 2: Manual Install from GitHub Releases

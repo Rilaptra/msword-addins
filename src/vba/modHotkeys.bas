@@ -6,17 +6,38 @@ Option Explicit
 '  Configures global keyboard shortcuts across Word (NormalTemplate).
 ' ==============================================================================
 
+Private Function GetAddonCustomizationContext() As Object
+    On Error Resume Next
+    Dim tpl As Template
+    For Each tpl In Application.Templates
+        If LCase$(tpl.FullName) = LCase$(ThisDocument.FullName) Then
+            Set GetAddonCustomizationContext = tpl
+            Exit Function
+        End If
+    Next tpl
+    Set GetAddonCustomizationContext = ThisDocument
+    On Error GoTo 0
+End Function
+
 Public Sub PasangHotkeySilent()
     ' Dipanggil otomatis oleh AutoExec() agar hotkey langsung aktif tanpa setup manual
-    ' Menggunakan CustomizationContext = ThisDocument agar tidak mengotori Normal.dotm
     On Error Resume Next
     Dim wasSaved As Boolean
     wasSaved = ThisDocument.Saved
 
-    CustomizationContext = ThisDocument
+    CustomizationContext = GetAddonCustomizationContext()
     BindAllDefaultKeys
 
     ThisDocument.Saved = wasSaved
+    On Error GoTo 0
+End Sub
+
+Public Sub BakeHotkeysForBuild()
+    ' Dipanggil oleh scripts/build.ps1 agar seluruh 11 hotkey tertanam permanen di dalam .dotm
+    On Error Resume Next
+    CustomizationContext = ThisDocument
+    BindAllDefaultKeys
+    ThisDocument.Saved = False
     On Error GoTo 0
 End Sub
 
@@ -62,13 +83,17 @@ Private Sub BindAllDefaultKeys()
     ' 10. Hotkey Manager Menu -> Ctrl + Shift + H
     KeyBindings.Add wdKeyCategoryMacro, "modHotkeys.HotkeyManager", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyH)
+
+    ' 11. Repeat Macro Batch (Cakupan Halaman) -> Ctrl + Shift + B
+    KeyBindings.Add wdKeyCategoryMacro, "modCore.UlangiMacroBatch", _
+        BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyB)
     On Error GoTo 0
 End Sub
 
 Sub PasangSemuaHotkeySekaligus()
     ' One-click setup: Automatically binds all main macros to both Add-in and NormalTemplate
     On Error Resume Next
-    CustomizationContext = ThisDocument
+    CustomizationContext = GetAddonCustomizationContext()
     BindAllDefaultKeys
     ThisDocument.Saved = True
 
@@ -83,8 +108,9 @@ Sub PasangSemuaHotkeySekaligus()
                ChrW(8226) & " Ctrl + Shift + T  ->  Format Tabel BJ 41" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + E  ->  Format Equation (TNR/Cambria & Inline/Display)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + L  ->  Konversi Instan LaTeX ke Equation" & vbCrLf & _
-               ChrW(8226) & " Ctrl + Shift + I  ->  Format Indentasi Pintar (List=1cm, Paragraf=1cm)" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + I  ->  Format Indentasi Pintar (List=1cm, Equation=Left 1cm, Paragraf=1cm)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + R  ->  Repeat Macro Terakhir ala AutoCAD (Tanpa Prompt)" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + B  ->  Repeat Macro Batch (1 Halaman / Halaman Ini s/d Selesai / Semua)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + C  ->  Sisip Caption Gambar Otomatis" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + U  ->  Perbarui Semua Nomor & Field Dokumen" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + A  ->  AI Copilot: Poles Gaya Bahasa Akademik" & vbCrLf & _
@@ -108,10 +134,11 @@ Sub HotkeyManager()
         "4. FormatIndentasiPintar (Macro Indentasi 1 cm)" & vbCrLf & _
         "5. ConvertLatexMarkdown (Konversi Instan LaTeX)" & vbCrLf & _
         "6. UlangiMacroTerakhir (Repeat Command Terakhir)" & vbCrLf & _
-        "7. UpdateSemuaNomorDokumen (Update Field Dokumen)" & vbCrLf & _
-        "8. AICopilotPolesAkademik (AI Poles Gaya Akademik)" & vbCrLf & _
-        "9. Ketik manual nama macro lain..." & vbCrLf & vbCrLf & _
-        "Ketik angka pilihan (1 - 9):", "Hotkey Manager", "1")
+        "7. UlangiMacroBatch (Repeat per Cakupan Halaman)" & vbCrLf & _
+        "8. UpdateSemuaNomorDokumen (Update Field Dokumen)" & vbCrLf & _
+        "9. AICopilotPolesAkademik (AI Poles Gaya Akademik)" & vbCrLf & _
+        "10. Ketik manual nama macro lain..." & vbCrLf & vbCrLf & _
+        "Ketik angka pilihan (1 - 10):", "Hotkey Manager", "1")
 
     If Len(Trim$(menuPilihan)) = 0 Then Exit Sub
 
@@ -122,9 +149,10 @@ Sub HotkeyManager()
         Case "4": targetMacro = "FormatIndentasiPintar": defaultKey = "I"
         Case "5": targetMacro = "ConvertLatexMarkdown": defaultKey = "L"
         Case "6": targetMacro = "UlangiMacroTerakhir": defaultKey = "R"
-        Case "7": targetMacro = "UpdateSemuaNomorDokumen": defaultKey = "U"
-        Case "8": targetMacro = "AICopilotPolesAkademik": defaultKey = "A"
-        Case "9"
+        Case "7": targetMacro = "UlangiMacroBatch": defaultKey = "B"
+        Case "8": targetMacro = "UpdateSemuaNomorDokumen": defaultKey = "U"
+        Case "9": targetMacro = "AICopilotPolesAkademik": defaultKey = "A"
+        Case "10"
             targetMacro = Trim$(InputBox("Ketik nama Sub/Macro yang mau dipasangkan:", "Macro Kustom"))
             If Len(targetMacro) = 0 Then Exit Sub
             defaultKey = "K"
