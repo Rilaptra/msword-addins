@@ -525,19 +525,101 @@ Write-Output ("OK:" + $valid.Count)
   // GATE 6: Word COM Build Pipeline (runs after Gates 1-5 pass)
   // ============================================================================
   const g6Start = performance.now();
-  log("[Gate 6] Executing build pipeline (scripts/build.ps1)...");
-  const proc = await spawnAsync(
-    ["powershell", "-ExecutionPolicy", "Bypass", "-File", "scripts/build.ps1"],
+  const comCheck = await spawnAsync(
+    [
+      "powershell",
+      "-NoProfile",
+      "-Command",
+      "Test-Path 'Registry::HKEY_CLASSES_ROOT\\Word.Application'",
+    ],
     root,
   );
+  const hasWordCom =
+    comCheck.exitCode === 0 && comCheck.stdout.trim().toLowerCase() === "true";
 
-  if (proc.exitCode !== 0) {
-    error(`[Gate 6] Build pipeline failed:\n${proc.stderr}`);
-    return false;
+  if (hasWordCom) {
+    log("[Gate 6] Executing build pipeline (scripts/build.ps1)...");
+    const proc = await spawnAsync(
+      [
+        "powershell",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "scripts/build.ps1",
+      ],
+      root,
+    );
+
+    if (proc.exitCode !== 0) {
+      error(`[Gate 6] Build pipeline failed:\n${proc.stderr}`);
+      return false;
+    }
+    success(
+      `[Gate 6] Build pipeline passed. Artifact compiled and verified (${formatMs(performance.now() - g6Start)}).`,
+    );
+  } else {
+    warn(
+      `[Gate 6] Word.Application COM not registered; skipping COM build and validating tracked dist/ErzyshVBATools.dotm (${formatMs(performance.now() - g6Start)}).`,
+    );
+    const dotmCheckScript = `
+$ErrorActionPreference = 'Stop'
+$dotmPath = 'dist\\ErzyshVBATools.dotm'
+if (-not (Test-Path -LiteralPath $dotmPath)) {
+  Write-Error "Missing artifact: $dotmPath"
+  exit 1
+}
+$item = Get-Item -LiteralPath $dotmPath
+if ($item.Length -le 0) {
+  Write-Error "Empty artifact: $dotmPath"
+  exit 1
+}
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+$zip = [System.IO.Compression.ZipFile]::OpenRead($item.FullName)
+try {
+  $vba = $zip.GetEntry('word/vbaProject.bin')
+  if (-not $vba -or $vba.Length -le 0) {
+    Write-Error "Missing or empty 'word/vbaProject.bin' in $dotmPath"
+    exit 1
   }
-  success(
-    `[Gate 6] Build pipeline passed. Artifact compiled and verified (${formatMs(performance.now() - g6Start)}).`,
-  );
+  $ui = $zip.GetEntry('customUI/customUI14.xml')
+  if (-not $ui -or $ui.Length -le 0) {
+    Write-Error "Missing or empty 'customUI/customUI14.xml' in $dotmPath"
+    exit 1
+  }
+  $rels = $zip.GetEntry('_rels/.rels')
+  if (-not $rels -or $rels.Length -le 0) {
+    Write-Error "Missing or empty '_rels/.rels' in $dotmPath"
+    exit 1
+  }
+  $reader = New-Object System.IO.StreamReader($rels.Open(), [System.Text.Encoding]::UTF8)
+  try {
+    $relsText = $reader.ReadToEnd()
+  } finally {
+    $reader.Dispose()
+  }
+  if ($relsText -notmatch 'customUI/customUI14\\.xml') {
+    Write-Error "'_rels/.rels' does not reference customUI/customUI14.xml"
+    exit 1
+  }
+  Write-Output ("OK:" + [Math]::Round($item.Length / 1024, 1) + "KB")
+} finally {
+  $zip.Dispose()
+}
+`;
+    const zipCheck = await spawnAsync(
+      ["powershell", "-NoProfile", "-Command", dotmCheckScript],
+      root,
+    );
+    if (zipCheck.exitCode !== 0) {
+      error(
+        `[Gate 6] OpenXML zip integrity check failed for dist/ErzyshVBATools.dotm:\n${zipCheck.stderr}`,
+      );
+      return false;
+    }
+    success(
+      `[Gate 6] Tracked dist/ErzyshVBATools.dotm OpenXML zip integrity verified (${zipCheck.stdout.trim()}) (${formatMs(performance.now() - g6Start)}).`,
+    );
+  }
   log(
     `Total verification duration: ${formatMs(performance.now() - totalStart)}.`,
   );

@@ -22,8 +22,16 @@ jobs:
         with:
           bun-version: latest
 
-      - name: Build DOTM Add-in
-        run: powershell -ExecutionPolicy Bypass -File scripts/build.ps1
+      - name: Build or Verify DOTM Add-in
+        shell: powershell
+        run: |
+          if (Test-Path 'Registry::HKEY_CLASSES_ROOT\Word.Application') {
+            powershell -ExecutionPolicy Bypass -File scripts/build.ps1
+          } else {
+            Write-Host "[WARN] Word.Application COM is not registered; skipping COM build and verifying tracked dist/ErzyshVBATools.dotm."
+            bun scripts/verify.ts
+          }
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Create GitHub Release & Attach DOTM
         uses: softprops/action-gh-release@v2
@@ -34,6 +42,7 @@ jobs:
           prerelease: false
           files: |
             dist/ErzyshVBATools.dotm
+            scripts/Install-ErzyshVBATools.cmd
             CHANGELOG.md
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

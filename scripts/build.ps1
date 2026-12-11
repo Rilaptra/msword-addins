@@ -69,7 +69,21 @@ $docVerify = $null
 try {
     Write-Host "`n[STEP 1/3] Compiling VBA modules via Microsoft Word COM..." -ForegroundColor Yellow
 
-    $word = New-Object -ComObject Word.Application
+    if (-not (Test-Path 'Registry::HKEY_CLASSES_ROOT\Word.Application')) {
+        throw "Microsoft Word COM class 'Word.Application' is not registered (80040154 / REGDB_E_CLASSNOTREG). Microsoft Word must be installed on Windows to compile VBA modules into .dotm."
+    }
+
+    try {
+        $word = New-Object -ComObject Word.Application
+    }
+    catch {
+        $msg = $_.Exception.Message
+        $innerMsg = if ($_.Exception.InnerException) { $_.Exception.InnerException.Message } else { "" }
+        if ($msg -match '80040154|REGDB_E_CLASSNOTREG|Class not registered' -or $innerMsg -match '80040154|REGDB_E_CLASSNOTREG|Class not registered') {
+            throw "Failed to instantiate Word.Application COM object (80040154 / REGDB_E_CLASSNOTREG). Microsoft Word is required for COM compilation; on CI runners without Word, run 'bun scripts/verify.ts' to validate the pre-built dist/ErzyshVBATools.dotm."
+        }
+        throw
+    }
     $word.Visible = $false
     $word.DisplayAlerts = 0 # wdAlertsNone
     $word.ScreenUpdating = $false

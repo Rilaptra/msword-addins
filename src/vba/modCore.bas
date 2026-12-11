@@ -8,7 +8,7 @@ Option Explicit
 ' ==============================================================================
 
 Public Const ERZYSH_APP_NAME As String = "Erzysh VBA Tools"
-Public Const ERZYSH_VERSION As String = "1.0.1"
+Public Const ERZYSH_VERSION As String = "1.0.3"
 Public Const GITHUB_REPO_OWNER As String = "Rilaptra"
 Public Const GITHUB_REPO_NAME As String = "msword-addins"
 
