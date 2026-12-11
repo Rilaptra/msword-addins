@@ -46,6 +46,11 @@ if (-not (Test-Path $distDir)) {
     New-Item -ItemType Directory -Path $distDir -Force | Out-Null
 }
 
+if (-not (Test-Path 'Registry::HKEY_CLASSES_ROOT\Word.Application')) {
+    Write-Error "Microsoft Word COM class 'Word.Application' is not registered (80040154 / REGDB_E_CLASSNOTREG). Microsoft Word must be installed on Windows to compile VBA modules into .dotm."
+    exit 1
+}
+
 # Check if existing build artifact is locked before removing
 if (Test-Path $distDotm) {
     try {
@@ -68,10 +73,6 @@ $docVerify = $null
 
 try {
     Write-Host "`n[STEP 1/3] Compiling VBA modules via Microsoft Word COM..." -ForegroundColor Yellow
-
-    if (-not (Test-Path 'Registry::HKEY_CLASSES_ROOT\Word.Application')) {
-        throw "Microsoft Word COM class 'Word.Application' is not registered (80040154 / REGDB_E_CLASSNOTREG). Microsoft Word must be installed on Windows to compile VBA modules into .dotm."
-    }
 
     try {
         $word = New-Object -ComObject Word.Application

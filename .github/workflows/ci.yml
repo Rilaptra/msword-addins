@@ -19,7 +19,7 @@ jobs:
           bun-version: latest
 
       - name: Install Dependencies
-        run: bun install
+        run: bun install --ignore-scripts
 
       - name: Verify VBA Modules & Ribbon XML Integrity
         run: bun scripts/verify.ts

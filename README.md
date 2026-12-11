@@ -99,7 +99,7 @@ The project includes an automated DevOps pipeline built with PowerShell and Bun.
 bun run build
 
 # Build and copy directly to Word STARTUP folder
-bun run install
+bun run install:addin
 
 # Verify code integrity and build before commit
 bun run verify
