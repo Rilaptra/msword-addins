@@ -129,8 +129,29 @@ export async function runVerification(): Promise<boolean> {
       vbaTexts.set(modName, text);
     }
 
+    const pkgJson = JSON.parse(
+      await Bun.file(join(root, "package.json")).text(),
+    );
+    const pkgVersion = String(pkgJson.version ?? "").trim();
+    const coreText = vbaTexts.get("modCore") ?? "";
+    const verMatch = coreText.match(
+      /Public Const ERZYSH_VERSION As String = "([^"]+)"/,
+    );
+    if (!verMatch) {
+      error(
+        `[Gate 1] Could not find ERZYSH_VERSION constant in src/vba/modCore.bas!`,
+      );
+      return null;
+    }
+    if (verMatch[1] !== pkgVersion) {
+      error(
+        `[Gate 1] Version mismatch: modCore.bas ERZYSH_VERSION (${verMatch[1]}) !== package.json version (${pkgVersion})!`,
+      );
+      return null;
+    }
+
     success(
-      `[Gate 1] ${requiredFiles.length} critical files & ${vbaFiles.length} VBA module headers verified (${formatMs(performance.now() - t0)}).`,
+      `[Gate 1] ${requiredFiles.length} critical files, ${vbaFiles.length} VBA module headers & version parity (v${pkgVersion}) verified (${formatMs(performance.now() - t0)}).`,
     );
     return vbaTexts;
   })();

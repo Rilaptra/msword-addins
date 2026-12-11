@@ -21,22 +21,33 @@ Private m_IsOwnerCached As Boolean
 Private m_IsOwnerChecked As Boolean
 Private m_SecurityInitialized As Boolean
 
+Public Sub ClearSessionLicense()
+    On Error Resume Next
+    DeleteSetting "ErzyshVBA", "Security", "LicenseKey"
+    DeleteSetting ERZYSH_APP_NAME, "Security", "LicenseKey"
+    ClearSettingCache "Security", "LicenseKey"
+    m_SecurityInitialized = False
+    m_IsPremiumCached = False
+    m_IsOwnerChecked = False
+    m_IsOwnerCached = False
+    m_CachedTier = "COMMUNITY"
+    On Error GoTo 0
+End Sub
+
 Public Sub InitSecurityContext()
     If m_SecurityInitialized Then Exit Sub
     
     Dim hwid As String
     hwid = GetLocalHWID()
     
-    If IsOwnerEnvironment() Then
+    Dim savedKey As String
+    savedKey = Trim$(GetSettingCached("Security", "LicenseKey", ""))
+    If savedKey = OWNER_MASTER_KEY Then
         m_CachedTier = "OWNER"
+    ElseIf ValidateLicenseKey(hwid, savedKey) Then
+        m_CachedTier = "PRO"
     Else
-        Dim savedKey As String
-        savedKey = GetSettingCached("Security", "LicenseKey", "")
-        If savedKey = OWNER_MASTER_KEY Or ValidateLicenseKey(hwid, savedKey) Then
-            m_CachedTier = "PRO"
-        Else
-            m_CachedTier = "COMMUNITY"
-        End If
+        m_CachedTier = "COMMUNITY"
     End If
     
     m_IsPremiumCached = (m_CachedTier = "OWNER" Or m_CachedTier = "PRO")

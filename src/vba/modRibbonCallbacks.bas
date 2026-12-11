@@ -11,6 +11,14 @@ Public Sub OnRibbonButtonClick(control As Object)
     On Error GoTo CatchRibbonErr
 
     Select Case control.Id
+        Case "btnModMenu", "btnRepeat", "btnRepeatCurrentPage", "btnRepeatFromHereToEnd", _
+             "btnRepeatAllPages", "btnRepeatBatch", "btnHotkeys", "btnCheckUpdate", "btnLicenseInfo"
+            ' Unlocked in Community Edition
+        Case Else
+            If Not modSecurity.CheckFeatureAccess(control.Id) Then Exit Sub
+    End Select
+
+    Select Case control.Id
         ' Group: Menu & Repeat
         Case "btnModMenu": ErzyshModMenu
         Case "btnRepeat": UlangiMacroTerakhir

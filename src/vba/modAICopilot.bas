@@ -26,7 +26,6 @@ End Function
 ' 1. ACADEMIC TEXT POLISHER
 ' ==============================================================================
 Sub AICopilotPolesAkademik()
-    If Not CheckFeatureAccess("AI Copilot Poles Akademik") Then Exit Sub
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "AICopilotPolesAkademik"
 
@@ -99,7 +98,6 @@ End Sub
 ' 2. TEXT TO LATEX CONVERTER (NATIVE WORD EQUATION)
 ' ==============================================================================
 Sub AICopilotTeksKeLatex()
-    If Not CheckFeatureAccess("AI Copilot Teks ke LaTeX") Then Exit Sub
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "AICopilotTeksKeLatex"
 
@@ -173,7 +171,6 @@ End Sub
 ' 3. ACADEMIC ABSTRACT TRANSLATOR (ID <-> EN)
 ' ==============================================================================
 Sub AICopilotTerjemahkanAbstrak()
-    If Not CheckFeatureAccess("AI Copilot Terjemah Abstrak") Then Exit Sub
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "AICopilotTerjemahkanAbstrak"
 
@@ -236,7 +233,6 @@ End Sub
 ' 4. AI PROOFREADER & TYPO DETECTOR
 ' ==============================================================================
 Sub AICopilotPeriksaTataBahasa()
-    If Not CheckFeatureAccess("AI Copilot Koreksi Tata Bahasa") Then Exit Sub
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "AICopilotPeriksaTataBahasa"
 
@@ -285,7 +281,6 @@ End Sub
 ' 5. AI STRUCTURED ABSTRACT GENERATOR
 ' ==============================================================================
 Sub AICopilotGenerateAbstrak()
-    If Not CheckFeatureAccess("AI Generator Abstrak") Then Exit Sub
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "AICopilotGenerateAbstrak"
 

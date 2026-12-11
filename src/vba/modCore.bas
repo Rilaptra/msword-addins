@@ -8,7 +8,7 @@ Option Explicit
 ' ==============================================================================
 
 Public Const ERZYSH_APP_NAME As String = "Erzysh VBA Tools"
-Public Const ERZYSH_VERSION As String = "1.0.8"
+Public Const ERZYSH_VERSION As String = "1.0.10"
 Public Const GITHUB_REPO_OWNER As String = "Rilaptra"
 Public Const GITHUB_REPO_NAME As String = "msword-addins"
 
@@ -175,6 +175,20 @@ Public Sub SaveSettingCached(ByVal section As String, ByVal key As String, ByVal
     On Error GoTo 0
 End Sub
 
+Public Sub ClearSettingCache(ByVal section As String, ByVal key As String)
+    On Error Resume Next
+    Dim cache As Object
+    Set cache = GetSettingsCache()
+    If Not cache Is Nothing Then
+        Dim cacheKey As String
+        cacheKey = section & "|" & key
+        If cache.Exists(cacheKey) Then
+            cache.Remove cacheKey
+        End If
+    End If
+    On Error GoTo 0
+End Sub
+
 Public Sub PreloadSettingsSection(ByVal section As String)
     On Error Resume Next
     If mLoadedSections Is Nothing Then
@@ -207,7 +221,10 @@ Sub AutoExec()
     ' Called automatically when Microsoft Word starts with this template in STARTUP
     On Error Resume Next
     
-    ' Check owner identity and initialize security environment
+    ' Clear any leftover session license (e.g. if Word crashed) before initializing security
+    modSecurity.ClearSessionLicense
+    
+    ' Initialize security environment (manual license input required per session)
     InitSecurityContext
     
     ' Auto-bind default hotkeys on Word startup (silently, no Normal.dotm dirty prompt)
@@ -222,6 +239,13 @@ Sub AutoExec()
     If autoCheck = "1" Then
         Application.OnTime When:=Now + TimeValue("00:00:05"), Name:="modUpdater.CekUpdateGitHubSilent"
     End If
+    On Error GoTo 0
+End Sub
+
+Public Sub AutoExit()
+    ' Called automatically when Microsoft Word closes
+    On Error Resume Next
+    modSecurity.ClearSessionLicense
     On Error GoTo 0
 End Sub
 

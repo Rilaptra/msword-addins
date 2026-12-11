@@ -22,7 +22,6 @@ Private Function GetWinHttp(Optional ByVal receiveTimeoutMs As Long = 5000) As O
 End Function
 
 Sub CekUpdateGitHubManual()
-    If Not CheckFeatureAccess("GitHub Auto-Updater") Then Exit Sub
     CatatMacroTerakhir "CekUpdateGitHubManual"
     
     LakukanPengecekanUpdate False
@@ -30,7 +29,6 @@ End Sub
 
 Sub CekUpdateGitHubSilent()
     ' Called silently on Word startup (deferred via Application.OnTime)
-    If Not IsPremiumActive() Then Exit Sub
     
     ' 24-hour TTL cache: 0 network calls unless 86400s elapsed
     Dim lastCheckStr As String

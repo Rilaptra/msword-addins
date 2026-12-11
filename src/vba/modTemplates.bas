@@ -13,7 +13,6 @@ Option Explicit
 ' 1. BUAT TEMPLATE STRUKTUR SKRIPSI LENGKAP
 ' ==============================================================================
 Sub BuatTemplateSkripsiLengkap()
-    If Not CheckFeatureAccess("Template Skripsi Lengkap") Then Exit Sub
     If Documents.Count = 0 Then Documents.Add
     CatatMacroTerakhir "BuatTemplateSkripsiLengkap"
 
@@ -169,7 +168,6 @@ End Sub
 ' 2. PEMBUAT HALAMAN COVER & PENGESAHAN TERPISAH
 ' ==============================================================================
 Sub BuatCoverSkripsi()
-    If Not CheckFeatureAccess("Template Cover Skripsi") Then Exit Sub
     If Documents.Count = 0 Then Documents.Add
     CatatMacroTerakhir "BuatCoverSkripsi"
 
@@ -204,7 +202,6 @@ CleanUpCover:
 End Sub
 
 Sub BuatHalamanPengesahan()
-    If Not CheckFeatureAccess("Template Lembar Pengesahan") Then Exit Sub
     If Documents.Count = 0 Then Documents.Add
     CatatMacroTerakhir "BuatHalamanPengesahan"
 
