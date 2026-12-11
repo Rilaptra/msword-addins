@@ -8,7 +8,7 @@ Option Explicit
 ' ==============================================================================
 
 Public Const ERZYSH_APP_NAME As String = "Erzysh VBA Tools"
-Public Const ERZYSH_VERSION As String = "1.0.10"
+Public Const ERZYSH_VERSION As String = "1.1.0"
 Public Const GITHUB_REPO_OWNER As String = "Rilaptra"
 Public Const GITHUB_REPO_NAME As String = "msword-addins"
 
@@ -221,10 +221,7 @@ Sub AutoExec()
     ' Called automatically when Microsoft Word starts with this template in STARTUP
     On Error Resume Next
     
-    ' Clear any leftover session license (e.g. if Word crashed) before initializing security
-    modSecurity.ClearSessionLicense
-    
-    ' Initialize security environment (manual license input required per session)
+    ' Initialize security environment (24-hour TTL license checked automatically)
     InitSecurityContext
     
     ' Auto-bind default hotkeys on Word startup (silently, no Normal.dotm dirty prompt)
@@ -232,6 +229,9 @@ Sub AutoExec()
     
     ' Record startup timestamp
     SaveSettingCached "System", "LastStartup", CStr(Now)
+    
+    ' Defer post-update changelog check so Word startup stays snappy
+    Application.OnTime When:=Now + TimeValue("00:00:02"), Name:="modUpdater.CekTampilkanChangelogPascaUpdate"
     
     ' Defer update check so Word startup never blocks on network/shell I/O
     Dim autoCheck As String
@@ -243,9 +243,8 @@ Sub AutoExec()
 End Sub
 
 Public Sub AutoExit()
-    ' Called automatically when Microsoft Word closes
+    ' Called automatically when Microsoft Word closes (24-hour license is preserved)
     On Error Resume Next
-    modSecurity.ClearSessionLicense
     On Error GoTo 0
 End Sub
 

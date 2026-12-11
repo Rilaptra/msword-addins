@@ -13,6 +13,7 @@ Private Const OWNER_MACHINE_GUID As String = "caf503d3-72f4-4d05-86c4-05e5a5a1c4
 Private Const OWNER_COMPUTER_NAME As String = "DESKTOP-9TT7DET"
 Private Const OWNER_MASTER_KEY As String = "cihuyyy"
 Private Const LICENSE_SALT As String = "ERZYSH_SECURE_SALT_9981"
+Private Const LICENSE_TTL_SECONDS As Long = 86400
 
 Private m_CachedHWID As String
 Private m_CachedTier As String
@@ -20,16 +21,35 @@ Private m_IsPremiumCached As Boolean
 Private m_IsOwnerCached As Boolean
 Private m_IsOwnerChecked As Boolean
 Private m_SecurityInitialized As Boolean
+Private m_LicenseActivatedAt As Double
+
+Private Function GetEpoch2020Seconds() As Double
+    GetEpoch2020Seconds = CDbl(DateDiff("s", #1/1/2020#, Now))
+End Function
+
+Private Function IsLicenseExpired() As Boolean
+    If Not m_IsPremiumCached Then
+        IsLicenseExpired = False
+        Exit Function
+    End If
+    Dim nowSec As Double
+    nowSec = GetEpoch2020Seconds()
+    IsLicenseExpired = (m_LicenseActivatedAt <= 0) Or ((nowSec - m_LicenseActivatedAt) >= CDbl(LICENSE_TTL_SECONDS)) Or (nowSec < m_LicenseActivatedAt)
+End Function
 
 Public Sub ClearSessionLicense()
     On Error Resume Next
     DeleteSetting "ErzyshVBA", "Security", "LicenseKey"
     DeleteSetting ERZYSH_APP_NAME, "Security", "LicenseKey"
+    DeleteSetting "ErzyshVBA", "Security", "LicenseActivatedAt"
+    DeleteSetting ERZYSH_APP_NAME, "Security", "LicenseActivatedAt"
     ClearSettingCache "Security", "LicenseKey"
+    ClearSettingCache "Security", "LicenseActivatedAt"
     m_SecurityInitialized = False
     m_IsPremiumCached = False
     m_IsOwnerChecked = False
     m_IsOwnerCached = False
+    m_LicenseActivatedAt = 0
     m_CachedTier = "COMMUNITY"
     On Error GoTo 0
 End Sub
@@ -42,6 +62,18 @@ Public Sub InitSecurityContext()
     
     Dim savedKey As String
     savedKey = Trim$(GetSettingCached("Security", "LicenseKey", ""))
+    If Len(savedKey) > 0 Then
+        Dim activatedAt As Double, nowSec As Double
+        activatedAt = Val(GetSettingCached("Security", "LicenseActivatedAt", "0"))
+        nowSec = GetEpoch2020Seconds()
+        If (activatedAt <= 0) Or ((nowSec - activatedAt) >= CDbl(LICENSE_TTL_SECONDS)) Or (nowSec < activatedAt) Then
+            ClearSessionLicense
+            savedKey = ""
+        Else
+            m_LicenseActivatedAt = activatedAt
+        End If
+    End If
+
     If savedKey = OWNER_MASTER_KEY Then
         m_CachedTier = "OWNER"
     ElseIf ValidateLicenseKey(hwid, savedKey) Then
@@ -55,12 +87,18 @@ Public Sub InitSecurityContext()
 End Sub
 
 Public Function GetLicenseTier() As String
-    If Not m_SecurityInitialized Then InitSecurityContext
+    If (Not m_SecurityInitialized) Or IsLicenseExpired() Then
+        m_SecurityInitialized = False
+        InitSecurityContext
+    End If
     GetLicenseTier = m_CachedTier
 End Function
 
 Public Function IsPremiumActive() As Boolean
-    If Not m_SecurityInitialized Then InitSecurityContext
+    If (Not m_SecurityInitialized) Or IsLicenseExpired() Then
+        m_SecurityInitialized = False
+        InitSecurityContext
+    End If
     IsPremiumActive = m_IsPremiumCached
 End Function
 
@@ -256,6 +294,7 @@ End Function
 ' UI / DIALOGS
 ' ==============================================================================
 Sub TampilkanStatusLisensi()
+    m_SecurityInitialized = False
     InitSecurityContext
     Dim tier As String
     tier = GetLicenseTier()
@@ -263,14 +302,24 @@ Sub TampilkanStatusLisensi()
     Dim hwid As String
     hwid = GetLocalHWID()
     
+    Dim validityInfo As String
+    If tier = "OWNER" Or tier = "PRO" Then
+        Dim remSec As Double, remHrs As Long, remMins As Long
+        remSec = CDbl(LICENSE_TTL_SECONDS) - (GetEpoch2020Seconds() - m_LicenseActivatedAt)
+        If remSec < 0 Then remSec = 0
+        remHrs = Int(remSec / 3600)
+        remMins = Int((remSec - (CDbl(remHrs) * 3600)) / 60)
+        validityInfo = vbCrLf & "Sisa Masa Aktif: " & remHrs & " jam " & remMins & " menit (berlaku 24 jam)"
+    End If
+
     Dim statusStr As String
     Select Case tier
         Case "OWNER"
             statusStr = "[OWNER/DEVELOPER] Rilaptra" & vbCrLf & _
-                        "Akses: Penuh Tanpa Batas (Semua Fitur Pro & AI Copilot Terbuka)"
+                        "Akses: Penuh Tanpa Batas (Semua Fitur Pro & AI Copilot Terbuka)" & validityInfo
         Case "PRO"
             statusStr = "[PRO] LISENSI PRO AKTIF" & vbCrLf & _
-                        "Akses: Penuh (Semua Fitur Pro & AI Copilot Terbuka)"
+                        "Akses: Penuh (Semua Fitur Pro & AI Copilot Terbuka)" & validityInfo
         Case Else
             statusStr = "[FREE] COMMUNITY EDITION" & vbCrLf & _
                         "Akses: Fitur Standar (Fitur AI Copilot & Auto-Updater terkunci)"
@@ -293,11 +342,12 @@ Sub TampilkanStatusLisensi()
             inputKey = Trim$(inputKey)
             If inputKey = OWNER_MASTER_KEY Or ValidateLicenseKey(hwid, inputKey) Then
                 SaveSettingCached "Security", "LicenseKey", inputKey
+                SaveSettingCached "Security", "LicenseActivatedAt", CStr(CLng(GetEpoch2020Seconds()))
                 m_SecurityInitialized = False
                 m_IsOwnerChecked = False
                 m_IsPremiumCached = False
                 InitSecurityContext
-                MsgBox "Selamat! Lisensi PRO berhasil diaktifkan untuk perangkat ini.", vbInformation, "Aktivasi Sukses"
+                MsgBox "Selamat! Lisensi PRO berhasil diaktifkan untuk perangkat ini (berlaku selama 24 jam).", vbInformation, "Aktivasi Sukses"
             Else
                 MsgBox "Kode Lisensi tidak cocok untuk HWID ini!", vbCritical, "Aktivasi Gagal"
             End If

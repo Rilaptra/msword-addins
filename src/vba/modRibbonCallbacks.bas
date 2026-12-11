@@ -75,6 +75,8 @@ Public Sub OnRibbonButtonClick(control As Object)
         Case "btnCounterBab": PasangCounterBab
         Case "btnCapGam": SisipCaptionGambar
         Case "btnCapTab": SisipCaptionTabel
+        Case "btnCapGraf": SisipCaptionGrafik
+        Case "btnCapLam": SisipCaptionLampiran
         Case "btnCapEq": SisipCaptionPersamaan
         Case "btnCapSum": SisipCaptionSumber
         Case "btnRefFig": SisipCrossReferenceGambar

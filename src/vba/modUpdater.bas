@@ -9,6 +9,7 @@ Option Explicit
 ' ==============================================================================
 
 Private Const GITHUB_API_URL As String = "https://api.github.com/repos/Rilaptra/msword-addins/releases/latest"
+Private Const GITHUB_CHANGELOG_RAW_URL As String = "https://raw.githubusercontent.com/Rilaptra/msword-addins/main/CHANGELOG.md"
 Private Const UPDATE_TTL_SECONDS As Long = 86400
 
 Private m_WinHttp As Object
@@ -99,7 +100,7 @@ Private Function LakukanPengecekanUpdate(ByVal isSilent As Boolean) As Boolean
               "Apakah Anda ingin mengunduh dan memasang update ini sekarang?"
               
         If MsgBox(msg, vbQuestion + vbYesNo, "Erzysh Auto-Updater") = vbYes Then
-            PasangUpdateBaru downloadUrl, remoteVer
+            PasangUpdateBaru downloadUrl, remoteVer, releaseBody
         End If
     Else
         If Not isSilent Then
@@ -117,7 +118,7 @@ HandleErr:
     End If
 End Function
 
-Private Sub PasangUpdateBaru(ByVal downloadUrl As String, ByVal newVersion As String)
+Private Sub PasangUpdateBaru(ByVal downloadUrl As String, ByVal newVersion As String, Optional ByVal releaseBody As String = "")
     On Error GoTo FailUpdate
     
     If Len(Trim$(downloadUrl)) = 0 Then
@@ -230,6 +231,9 @@ Private Sub PasangUpdateBaru(ByVal downloadUrl As String, ByVal newVersion As St
     scriptFile.Close
     
     UpdateFastStatus "", True
+    
+    SaveSettingCached "Updater", "PendingFromVersion", CleanVersion(ERZYSH_VERSION)
+    SaveSettingCached "Updater", "PendingReleaseBody", Left$(releaseBody, 3500)
     
     MsgBox "File pembaruan v" & newVersion & " sudah siap." & vbCrLf & vbCrLf & _
            "Word akan ditutup sebentar untuk menerapkan file add-in baru." & vbCrLf & _
@@ -450,3 +454,183 @@ Private Function ExtractDotmDownloadUrl(ByVal json As String) As String
     
     ExtractDotmDownloadUrl = fallbackUrl
 End Function
+
+' ==============================================================================
+' POST-UPDATE CHANGELOG DIFF POPUP
+' ==============================================================================
+Public Sub CekTampilkanChangelogPascaUpdate()
+    On Error GoTo ErrHandler
+    Dim currVer As String, prevVer As String, pendingFrom As String
+    currVer = CleanVersion(ERZYSH_VERSION)
+    prevVer = CleanVersion(GetSettingCached("System", "LastRunVersion", ""))
+    pendingFrom = CleanVersion(GetSettingCached("Updater", "PendingFromVersion", ""))
+
+    If Len(pendingFrom) > 0 And IsVersionNewer(currVer, pendingFrom) Then
+        If Len(prevVer) = 0 Or IsVersionNewer(prevVer, pendingFrom) Then
+            prevVer = pendingFrom
+        End If
+    End If
+
+    SaveSettingCached "System", "LastRunVersion", currVer
+
+    If Len(prevVer) = 0 Then Exit Sub
+    If Not IsVersionNewer(currVer, prevVer) Then Exit Sub
+
+    Dim changelogText As String
+    changelogText = FetchChangelogRangeFromGitHub(prevVer, currVer)
+
+    If Len(Trim$(changelogText)) = 0 Then
+        changelogText = Trim$(GetSettingCached("Updater", "PendingReleaseBody", ""))
+    End If
+    If Len(Trim$(changelogText)) = 0 Then
+        changelogText = "Erzysh VBA Tools berhasil diperbarui dari v" & prevVer & " ke v" & currVer & "." & vbCrLf & _
+                        "Kunjungi GitHub Releases untuk detail perubahan lengkap."
+    End If
+
+    SaveSettingCached "Updater", "PendingFromVersion", ""
+    SaveSettingCached "Updater", "PendingReleaseBody", ""
+
+    TampilkanDialogChangelog prevVer, currVer, changelogText
+    Exit Sub
+
+ErrHandler:
+    ' Never crash Word startup
+End Sub
+
+Private Function FetchChangelogRangeFromGitHub(ByVal fromVer As String, ByVal toVer As String) As String
+    On Error GoTo FetchFail
+    Dim http As Object
+    Set http = GetWinHttp(4000)
+    http.Option(6) = True
+    http.Open "GET", GITHUB_CHANGELOG_RAW_URL, False
+    http.setRequestHeader "User-Agent", "Erzysh-VBA-Updater/1.0 (Windows NT 10.0)"
+    http.send
+
+    If http.Status <> 200 Then Exit Function
+
+    Dim rawText As String
+    rawText = Replace(http.responseText, vbCrLf, vbLf)
+    rawText = Replace(rawText, vbCr, vbLf)
+
+    Dim lines As Variant
+    lines = Split(rawText, vbLf)
+
+    Dim i As Long, lineStr As String, secVer As String
+    Dim pStart As Long, pEnd As Long
+    Dim capturing As Boolean
+    Dim result As String
+
+    capturing = False
+    For i = LBound(lines) To UBound(lines)
+        lineStr = lines(i)
+        If Left$(Trim$(lineStr), 4) = "## [" Then
+            pStart = InStr(lineStr, "[")
+            pEnd = InStr(pStart + 1, lineStr, "]")
+            If pStart > 0 And pEnd > pStart Then
+                secVer = CleanVersion(Mid$(lineStr, pStart + 1, pEnd - pStart - 1))
+                If IsVersionNewer(secVer, fromVer) And Not IsVersionNewer(secVer, toVer) Then
+                    capturing = True
+                Else
+                    capturing = False
+                    If Not IsVersionNewer(secVer, fromVer) Then
+                        Exit For
+                    End If
+                End If
+            End If
+        End If
+
+        If capturing Then
+            result = result & lineStr & vbCrLf
+        End If
+    Next i
+
+    FetchChangelogRangeFromGitHub = Trim$(result)
+    Exit Function
+
+FetchFail:
+    FetchChangelogRangeFromGitHub = ""
+End Function
+
+Private Sub TampilkanDialogChangelog(ByVal prevVer As String, ByVal currVer As String, ByVal changelogText As String)
+    On Error GoTo FallbackMsgBox
+
+    Dim tempDir As String
+    tempDir = Environ$("TEMP")
+    If Len(tempDir) = 0 Then tempDir = Environ$("TMP")
+    If Len(tempDir) = 0 Then GoTo FallbackMsgBox
+
+    Dim txtPath As String, psPath As String
+    txtPath = tempDir & "\erzysh_changelog.txt"
+    psPath = tempDir & "\erzysh_changelog.ps1"
+
+    Dim fullText As String
+    fullText = "Erzysh VBA Tools diperbarui: v" & prevVer & " -> v" & currVer & vbCrLf & _
+               String(56, "=") & vbCrLf & vbCrLf & _
+               Replace(Replace(changelogText, vbCrLf, vbLf), vbLf, vbCrLf)
+
+    Dim strm As Object
+    Set strm = CreateObject("ADODB.Stream")
+    strm.Type = 2 ' adTypeText
+    strm.Charset = "utf-8"
+    strm.Open
+    strm.WriteText fullText
+    strm.SaveToFile txtPath, 2 ' adSaveCreateOverWrite
+    strm.Close
+
+    Dim safeTxt As String, safePs As String
+    safeTxt = Replace(txtPath, "'", "''")
+    safePs = Replace(psPath, "'", "''")
+
+    Dim psCode As String
+    psCode = "Add-Type -AssemblyName System.Windows.Forms" & vbCrLf & _
+             "Add-Type -AssemblyName System.Drawing" & vbCrLf & _
+             "[System.Windows.Forms.Application]::EnableVisualStyles()" & vbCrLf & _
+             "$form = New-Object System.Windows.Forms.Form" & vbCrLf & _
+             "$form.Text = 'Erzysh VBA Tools - Changelog Pembaruan'" & vbCrLf & _
+             "$form.Size = New-Object System.Drawing.Size(620, 460)" & vbCrLf & _
+             "$form.StartPosition = 'CenterScreen'" & vbCrLf & _
+             "$form.MinimumSize = New-Object System.Drawing.Size(480, 320)" & vbCrLf & _
+             "$form.TopMost = $true" & vbCrLf
+    psCode = psCode & _
+             "$box = New-Object System.Windows.Forms.TextBox" & vbCrLf & _
+             "$box.Multiline = $true" & vbCrLf & _
+             "$box.ReadOnly = $true" & vbCrLf & _
+             "$box.ScrollBars = 'Vertical'" & vbCrLf & _
+             "$box.WordWrap = $true" & vbCrLf & _
+             "$box.Font = New-Object System.Drawing.Font('Consolas', 9.5)" & vbCrLf & _
+             "$box.Location = New-Object System.Drawing.Point(12, 12)" & vbCrLf & _
+             "$box.Size = New-Object System.Drawing.Size(580, 360)" & vbCrLf & _
+             "$box.Anchor = 'Top,Bottom,Left,Right'" & vbCrLf & _
+             "$box.Text = [System.IO.File]::ReadAllText('" & safeTxt & "', [System.Text.Encoding]::UTF8)" & vbCrLf & _
+             "$box.Select(0, 0)" & vbCrLf & _
+             "$form.Controls.Add($box)" & vbCrLf
+    psCode = psCode & _
+             "$btn = New-Object System.Windows.Forms.Button" & vbCrLf & _
+             "$btn.Text = 'Tutup'" & vbCrLf & _
+             "$btn.Size = New-Object System.Drawing.Size(90, 30)" & vbCrLf & _
+             "$btn.Location = New-Object System.Drawing.Point(502, 382)" & vbCrLf & _
+             "$btn.Anchor = 'Bottom,Right'" & vbCrLf & _
+             "$btn.Add_Click({ $form.Close() })" & vbCrLf & _
+             "$form.AcceptButton = $btn" & vbCrLf & _
+             "$form.Controls.Add($btn)" & vbCrLf & _
+             "$form.Add_Shown({ $form.Activate() })" & vbCrLf & _
+             "[void]$form.ShowDialog()" & vbCrLf & _
+             "Remove-Item -LiteralPath '" & safeTxt & "' -Force -ErrorAction SilentlyContinue" & vbCrLf & _
+             "Remove-Item -LiteralPath '" & safePs & "' -Force -ErrorAction SilentlyContinue"
+
+    Dim fNum As Integer
+    fNum = FreeFile
+    Open psPath For Output As #fNum
+    Print #fNum, psCode
+    Close #fNum
+
+    Dim wsh As Object
+    Set wsh = CreateObject("WScript.Shell")
+    wsh.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & psPath & """", 0, False
+    Exit Sub
+
+FallbackMsgBox:
+    MsgBox "Erzysh VBA Tools diperbarui: v" & prevVer & " -> v" & currVer & vbCrLf & vbCrLf & _
+           Left$(changelogText, 900) & IIf(Len(changelogText) > 900, "...", ""), _
+           vbInformation, "Changelog Pembaruan Erzysh"
+End Sub

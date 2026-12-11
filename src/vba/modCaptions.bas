@@ -76,27 +76,39 @@ CleanUpCounterBab:
 End Sub
 
 ' ==============================================================================
-' 2. SISIP CAPTION (GAMBAR, TABEL, PERSAMAAN, SUMBER)
+' 2. SISIP CAPTION (QUICK TEXT / NORMAL.DOTM: capgam, captab, capgraf, caplam, caprum, sumber)
 ' ==============================================================================
+Private Function SisipDariQuickText(ByVal entryName As String) As Boolean
+    On Error GoTo NotFound
+    Dim rng As Range
+    Set rng = Selection.Range
+    NormalTemplate.BuildingBlockEntries(entryName).Insert Where:=rng, RichText:=True
+    SisipDariQuickText = True
+    Exit Function
+NotFound:
+    SisipDariQuickText = False
+End Function
+
+Private Sub TerapkanStyleJikaAda(ByVal rng As Range, ByVal styleName As String)
+    On Error Resume Next
+    rng.Style = ActiveDocument.Styles(styleName)
+    On Error GoTo 0
+End Sub
+
 Sub SisipCaptionGambar()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "SisipCaptionGambar"
-
-    Dim judul As String
-    If isRepeatExecution Then
-        judul = "Judul gambar"
-    Else
-        judul = InputBox("Masukkan Judul Gambar (atau biarkan default untuk langsung diedit):", "Caption Gambar", "Judul gambar")
-        If StrPtr(judul) = 0 Then Exit Sub
-        If Len(Trim$(judul)) = 0 Then judul = "Judul gambar"
-    End If
 
     Dim errNum As Long, errDesc As String
     Dim ownUndo As Boolean
     ownUndo = BeginUndoGroup("Sisip Caption Gambar")
     BeginFastMode False, "Menyisipkan caption gambar..."
     On Error GoTo CleanUpCapGam
-    SisipCaptionBab LABEL_GBR, LABEL_GBR, judul
+
+    If Not SisipDariQuickText("capgam") Then
+        SisipCaptionBab LABEL_GBR, LABEL_GBR, "Caption"
+        TerapkanStyleJikaAda Selection.Paragraphs(1).Range, "capgam"
+    End If
 
 CleanUpCapGam:
     errNum = Err.Number
@@ -114,21 +126,16 @@ Sub SisipCaptionTabel()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "SisipCaptionTabel"
 
-    Dim judul As String
-    If isRepeatExecution Then
-        judul = "Judul tabel"
-    Else
-        judul = InputBox("Masukkan Judul Tabel (atau biarkan default untuk langsung diedit):", "Caption Tabel", "Judul tabel")
-        If StrPtr(judul) = 0 Then Exit Sub
-        If Len(Trim$(judul)) = 0 Then judul = "Judul tabel"
-    End If
-
     Dim errNum As Long, errDesc As String
     Dim ownUndo As Boolean
     ownUndo = BeginUndoGroup("Sisip Caption Tabel")
     BeginFastMode False, "Menyisipkan caption tabel..."
     On Error GoTo CleanUpCapTab
-    SisipCaptionBab LABEL_TBL, LABEL_TBL, judul
+
+    If Not SisipDariQuickText("captab") Then
+        SisipCaptionBab LABEL_TBL, LABEL_TBL, "Caption"
+        TerapkanStyleJikaAda Selection.Paragraphs(1).Range, "captab"
+    End If
 
 CleanUpCapTab:
     errNum = Err.Number
@@ -142,38 +149,246 @@ CleanUpCapTab:
     End If
 End Sub
 
+Sub SisipCaptionGrafik()
+    If Documents.Count = 0 Then Exit Sub
+    CatatMacroTerakhir "SisipCaptionGrafik"
+
+    Dim errNum As Long, errDesc As String
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Sisip Caption Grafik")
+    BeginFastMode False, "Menyisipkan caption grafik..."
+    On Error GoTo CleanUpCapGraf
+
+    If Not SisipDariQuickText("capgraf") Then
+        SisipCaptionBab "Grafik", "Grafik", "Grafik"
+        TerapkanStyleJikaAda Selection.Paragraphs(1).Range, "capgraf"
+    End If
+
+CleanUpCapGraf:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If errNum <> 0 And Not isSilentExecution Then
+        MsgBox "Gagal menyisipkan caption grafik: " & errDesc, vbExclamation, "Caption Grafik"
+    End If
+End Sub
+
+Sub SisipCaptionLampiran()
+    If Documents.Count = 0 Then Exit Sub
+    CatatMacroTerakhir "SisipCaptionLampiran"
+
+    Dim errNum As Long, errDesc As String
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Sisip Caption Lampiran")
+    BeginFastMode False, "Menyisipkan caption lampiran..."
+    On Error GoTo CleanUpCapLam
+
+    If Not SisipDariQuickText("caplam") Then
+        Dim doc As Document, rng As Range
+        Set doc = ActiveDocument
+        Set rng = Selection.Range
+        rng.Text = "Lampiran  Caption"
+        doc.Fields.Add Range:=doc.Range(rng.Start + 9, rng.Start + 9), Type:=wdFieldEmpty, Text:="SEQ Lampiran \s 1", PreserveFormatting:=False
+        TerapkanStyleJikaAda Selection.Paragraphs(1).Range, "caplam"
+    End If
+
+CleanUpCapLam:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If errNum <> 0 And Not isSilentExecution Then
+        MsgBox "Gagal menyisipkan caption lampiran: " & errDesc, vbExclamation, "Caption Lampiran"
+    End If
+End Sub
+
 Sub SisipCaptionPersamaan()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "SisipCaptionPersamaan"
 
+    Dim judul As String
+    If isRepeatExecution Then
+        judul = ""
+    Else
+        judul = InputBox("Masukkan nama rumus untuk Daftar Rumus (opsional)." & vbCrLf & _
+                         "Biarkan kosong untuk default 'Persamaan (x.y)':", "Caption Rumus (caprum)", "")
+        If StrPtr(judul) = 0 Then Exit Sub
+        judul = Trim$(judul)
+    End If
+
     Dim errNum As Long, errDesc As String
     Dim ownUndo As Boolean
-    ownUndo = BeginUndoGroup("Sisip Caption Persamaan")
-    BeginFastMode False, "Menyisipkan caption persamaan..."
+    ownUndo = BeginUndoGroup("Sisip Caption Rumus")
+    BeginFastMode False, "Menyisipkan tabel & caption rumus..."
     On Error GoTo CleanUpCapEq
 
     Dim doc As Document
     Set doc = ActiveDocument
-    Dim rng As Range
-    Set rng = Selection.Range
 
-    rng.ParagraphFormat.Alignment = wdAlignParagraphRight
-    With rng.Font
-        .Name = "Times New Roman"
-        .Bold = False
-        .Italic = False
+    Dim hasExistingEq As Boolean
+    hasExistingEq = False
+
+    Dim insRng As Range
+    Set insRng = Selection.Range
+
+    If Not Selection.Information(wdWithInTable) Then
+        Dim curParaRng As Range
+        Set curParaRng = Selection.Paragraphs(1).Range
+        If curParaRng.OMaths.Count > 0 Then
+            hasExistingEq = True
+            curParaRng.OMaths(1).Range.Copy
+            If curParaRng.End > curParaRng.Start Then
+                Dim clearRng As Range
+                Set clearRng = doc.Range(curParaRng.Start, curParaRng.End - 1)
+                clearRng.Text = ""
+                Set insRng = clearRng.Duplicate
+                insRng.Collapse wdCollapseStart
+            End If
+        End If
+    End If
+
+    Dim tbl As Table
+    Set tbl = doc.Tables.Add(Range:=insRng, NumRows:=1, NumColumns:=3)
+    tbl.Borders.Enable = False
+    tbl.AutoFitBehavior wdAutoFitFixed
+    tbl.Rows(1).AllowBreakAcrossPages = False
+
+    Dim usableWidth As Single, sideWidth As Single, midWidth As Single
+    usableWidth = doc.PageSetup.PageWidth - doc.PageSetup.LeftMargin - doc.PageSetup.RightMargin
+    sideWidth = CentimetersToPoints(1.6)
+    midWidth = usableWidth - (2# * sideWidth)
+    If midWidth < CentimetersToPoints(3) Then
+        sideWidth = usableWidth * 0.15
+        midWidth = usableWidth - (2# * sideWidth)
+    End If
+
+    tbl.Columns(1).Width = sideWidth
+    tbl.Columns(2).Width = midWidth
+    tbl.Columns(3).Width = sideWidth
+
+    Dim colIdx As Long
+    For colIdx = 1 To 3
+        With tbl.Cell(1, colIdx)
+            .VerticalAlignment = wdCellAlignVerticalCenter
+            With .Range.ParagraphFormat
+                .Alignment = wdAlignParagraphCenter
+                .SpaceBefore = 0
+                .SpaceAfter = 0
+                .FirstLineIndent = 0
+                .LeftIndent = 0
+                .RightIndent = 0
+            End With
+        End With
+    Next colIdx
+
+    ' Cell 2: Equation
+    Dim midRng As Range
+    Set midRng = tbl.Cell(1, 2).Range
+    midRng.Collapse wdCollapseStart
+    If hasExistingEq Then
+        midRng.Paste
+        With tbl.Cell(1, 2).Range.ParagraphFormat
+            .Alignment = wdAlignParagraphCenter
+            .SpaceBefore = 0
+            .SpaceAfter = 0
+            .FirstLineIndent = 0
+            .LeftIndent = 0
+            .RightIndent = 0
+        End With
+    Else
+        Dim newEq As OMath
+        Set newEq = doc.OMaths.Add(midRng)
+    End If
+
+    ' Cell 3: Caption number (Bab.No) with style 'caprum' & hidden Daftar Rumus text
+    Dim numCellRng As Range
+    Set numCellRng = tbl.Cell(1, 3).Range
+    TerapkanStyleJikaAda numCellRng, "caprum"
+    tbl.Cell(1, 3).VerticalAlignment = wdCellAlignVerticalCenter
+    With tbl.Cell(1, 3).Range.ParagraphFormat
+        .Alignment = wdAlignParagraphCenter
+        .SpaceBefore = 0
+        .SpaceAfter = 0
+        .FirstLineIndent = 0
+        .LeftIndent = 0
+        .RightIndent = 0
     End With
-    rng.Text = "(.)"
 
-    Dim afterRng As Range
-    Set afterRng = doc.Range(rng.End, rng.End)
-    Dim posDot As Long
-    posDot = rng.Start + 2
+    Dim pRng As Range
+    Set pRng = tbl.Cell(1, 3).Range
+    pRng.MoveEnd wdCharacter, -1
+    pRng.Collapse wdCollapseEnd
+    pRng.Text = "Persamaan "
+    pRng.Font.Hidden = True
+    pRng.Font.Bold = False
 
-    doc.Fields.Add Range:=doc.Range(posDot, posDot), Type:=wdFieldEmpty, Text:="SEQ " & LABEL_EQ & " \s 1", PreserveFormatting:=False
-    doc.Fields.Add Range:=doc.Range(rng.Start + 1, rng.Start + 1), Type:=wdFieldEmpty, Text:="SEQ Bab \c", PreserveFormatting:=False
+    Set pRng = tbl.Cell(1, 3).Range
+    pRng.MoveEnd wdCharacter, -1
+    pRng.Collapse wdCollapseEnd
+    pRng.Text = "("
+    pRng.Font.Hidden = False
+    pRng.Font.Bold = False
 
-    afterRng.Select
+    Set pRng = tbl.Cell(1, 3).Range
+    pRng.MoveEnd wdCharacter, -1
+    pRng.Collapse wdCollapseEnd
+    Dim fBab As Field
+    Set fBab = doc.Fields.Add(Range:=pRng, Type:=wdFieldEmpty, Text:="SEQ Bab \c", PreserveFormatting:=False)
+    fBab.Code.Font.Hidden = False
+    fBab.Result.Font.Hidden = False
+    fBab.Result.Font.Bold = False
+
+    Set pRng = tbl.Cell(1, 3).Range
+    pRng.MoveEnd wdCharacter, -1
+    pRng.Collapse wdCollapseEnd
+    pRng.Text = "."
+    pRng.Font.Hidden = False
+    pRng.Font.Bold = False
+
+    Set pRng = tbl.Cell(1, 3).Range
+    pRng.MoveEnd wdCharacter, -1
+    pRng.Collapse wdCollapseEnd
+    Dim fRum As Field
+    Set fRum = doc.Fields.Add(Range:=pRng, Type:=wdFieldEmpty, Text:="SEQ Rumus \s 1", PreserveFormatting:=False)
+    fRum.Code.Font.Hidden = False
+    fRum.Result.Font.Hidden = False
+    fRum.Result.Font.Bold = False
+
+    Set pRng = tbl.Cell(1, 3).Range
+    pRng.MoveEnd wdCharacter, -1
+    pRng.Collapse wdCollapseEnd
+    pRng.Text = ")"
+    pRng.Font.Hidden = False
+    pRng.Font.Bold = False
+
+    If Len(judul) > 0 Then
+        Set pRng = tbl.Cell(1, 3).Range
+        pRng.MoveEnd wdCharacter, -1
+        pRng.Collapse wdCollapseEnd
+        pRng.Text = " " & judul
+        pRng.Font.Hidden = True
+        pRng.Font.Bold = False
+    End If
+
+    tbl.Cell(1, 3).Range.Fields.Update
+
+    If hasExistingEq Then
+        Dim afterTbl As Range
+        Set afterTbl = tbl.Range.Duplicate
+        afterTbl.Collapse wdCollapseEnd
+        afterTbl.Select
+    Else
+        If tbl.Cell(1, 2).Range.OMaths.Count > 0 Then
+            tbl.Cell(1, 2).Range.OMaths(1).Range.Select
+        Else
+            tbl.Cell(1, 2).Range.Select
+        End If
+    End If
 
 CleanUpCapEq:
     errNum = Err.Number
@@ -183,7 +398,7 @@ CleanUpCapEq:
     EndUndoGroup ownUndo
     On Error GoTo 0
     If errNum <> 0 And Not isSilentExecution Then
-        MsgBox "Gagal menyisipkan caption persamaan: " & errDesc, vbExclamation, "Caption Persamaan"
+        MsgBox "Gagal menyisipkan caption rumus: " & errDesc, vbExclamation, "Caption Rumus"
     End If
 End Sub
 
@@ -191,40 +406,20 @@ Sub SisipCaptionSumber()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "SisipCaptionSumber"
 
-    Dim teksSumber As String
-    If isRepeatExecution Then
-        teksSumber = "Penulis, " & Year(Date)
-    Else
-        teksSumber = InputBox("Masukkan rujukan sumber (contoh: Penulis, 2026 atau SNI 1729:2020):", "Sumber Caption", "Penulis, " & Year(Date))
-        If StrPtr(teksSumber) = 0 Then Exit Sub
-        If Len(Trim$(teksSumber)) = 0 Then teksSumber = "Penulis, " & Year(Date)
-    End If
-
     Dim errNum As Long, errDesc As String
     Dim ownUndo As Boolean
     ownUndo = BeginUndoGroup("Sisip Caption Sumber")
     BeginFastMode False, "Menyisipkan caption sumber..."
     On Error GoTo CleanUpCapSum
 
-    ' Format: (Sumber: [teksSumber])
-    ' Tanda kurung tegak, "Sumber: " miring, isi teks tegak
-    Dim doc As Document
-    Set doc = ActiveDocument
-    Dim rng As Range
-    Set rng = Selection.Range
-
-    rng.ParagraphFormat.Alignment = wdAlignParagraphCenter
-    With rng.Font
-        .Name = "Times New Roman"
-        .Size = 10
-        .Bold = False
-        .Italic = False
-    End With
-    rng.Text = "(Sumber: " & teksSumber & ")"
-    doc.Range(rng.Start + 1, rng.Start + 9).Font.Italic = True
-
-    rng.Collapse wdCollapseEnd
-    rng.Select
+    If Not SisipDariQuickText("sumber") Then
+        Dim rng As Range
+        Set rng = Selection.Range
+        rng.Text = "(Sumber: Bina Marga, 2021)"
+        TerapkanStyleJikaAda Selection.Paragraphs(1).Range, "sumber"
+        rng.Collapse wdCollapseEnd
+        rng.Select
+    End If
 
 CleanUpCapSum:
     errNum = Err.Number

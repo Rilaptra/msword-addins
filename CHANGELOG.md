@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-11
+
+### ✨ Added
+- **Quick Text Caption Integration (`Normal.dotm`)**: Menu **Caption & Nomor** kini menggunakan Quick Text & style kustom (`capgam`, `captab`, `capgraf`, `caplam`, `caprum`, `sumber`) secara langsung dengan fallback otomatis.
+- **Tabel Rumus 3 Kolom (`caprum`)**: `Cap Rumus` kini menyisipkan tabel 1×3 tanpa border dengan semua sel rata tengah (horizontal & vertikal), nomor `(Bab.No)` ber-style `caprum`, serta input judul rumus opsional (default `Persamaan (x.y)`) berformat tersembunyi (*Hidden*) yang hanya muncul di Daftar Rumus.
+- **Popup CHANGELOG Pasca-Update**: Setelah pembaruan add-in, Word otomatis menampilkan jendela daftar perubahan dari versi sebelumnya hingga versi saat ini (diambil dari `CHANGELOG.md` GitHub dengan fallback catatan rilis lokal).
+
+### 🔧 Changed
+- **Masa Aktif Lisensi 24 Jam**: Lisensi kini berlaku selama 24 jam (1 hari) dan tetap tersimpan saat Word ditutup/dibuka ulang, dilengkapi tampilan sisa masa aktif di dialog Status Lisensi.
+
 ## [1.0.10] - 2026-12-11
 
 ### 🚀 Updated

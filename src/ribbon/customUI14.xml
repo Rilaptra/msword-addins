@@ -88,11 +88,13 @@
         <!-- Group 6: Caption & Nomor -->
         <group id="grpCaptions" label="Caption &amp;&amp; Nomor" imageMso="CaptionInsert">
           <splitButton id="splitCap" size="large">
-            <button id="btnCapGam" label="Cap Gambar" imageMso="PictureInsertFromFile" onAction="OnRibbonButtonClick" screentip="Sisip Caption Gambar (Ctrl+Shift+G)" supertip="Sisipkan 'Gambar [Bab].[Nomor] Judul' dengan penomoran otomatis."/>
+            <button id="btnCapGam" label="Cap Gambar" imageMso="PictureInsertFromFile" onAction="OnRibbonButtonClick" screentip="Sisip Caption Gambar (capgam)" supertip="Sisipkan Quick Text 'capgam' beserta style-nya."/>
             <menu id="menuCap">
-              <button id="btnCapTab" label="Cap Tabel" imageMso="TableInsertGallery" onAction="OnRibbonButtonClick" screentip="Caption Tabel" supertip="Sisipkan 'Tabel [Bab].[Nomor] Judul'."/>
-              <button id="btnCapEq" label="Cap Persamaan" imageMso="EquationInsertGallery" onAction="OnRibbonButtonClick" screentip="Caption Persamaan" supertip="Sisipkan '([Bab].[Nomor])'."/>
-              <button id="btnCapSum" label="Cap Sumber" imageMso="Italic" onAction="OnRibbonButtonClick" screentip="Caption Sumber" supertip="Sisipkan '(Sumber: Penulis, 2026)' dengan format miring hanya pada kata Sumber:"/>
+              <button id="btnCapTab" label="Cap Tabel (captab)" imageMso="TableInsertGallery" onAction="OnRibbonButtonClick" screentip="Caption Tabel (captab)" supertip="Sisipkan Quick Text 'captab' beserta style-nya."/>
+              <button id="btnCapGraf" label="Cap Grafik (capgraf)" imageMso="ChartInsert" onAction="OnRibbonButtonClick" screentip="Caption Grafik (capgraf)" supertip="Sisipkan Quick Text 'capgraf' beserta style-nya."/>
+              <button id="btnCapLam" label="Cap Lampiran (caplam)" imageMso="FileSaveAs" onAction="OnRibbonButtonClick" screentip="Caption Lampiran (caplam)" supertip="Sisipkan Quick Text 'caplam' beserta style-nya."/>
+              <button id="btnCapEq" label="Cap Rumus (caprum)" imageMso="EquationInsertGallery" onAction="OnRibbonButtonClick" screentip="Caption Rumus (caprum)" supertip="Sisipkan tabel rumus 3 kolom tanpa border (rata tengah) dengan nomor (Bab.No) ber-style 'caprum' dan judul tersembunyi untuk Daftar Rumus."/>
+              <button id="btnCapSum" label="Cap Sumber (sumber)" imageMso="Italic" onAction="OnRibbonButtonClick" screentip="Caption Sumber (sumber)" supertip="Sisipkan Quick Text 'sumber' beserta style-nya."/>
               <menuSeparator id="sepCapRef"/>
               <button id="btnRefFig" label="Rujuk Gambar" imageMso="CrossReferenceInsert" onAction="OnRibbonButtonClick" screentip="Sisip Rujukan Gambar" supertip="Sisipkan teks cross-reference 'Gambar 1.1'."/>
               <button id="btnRefTab" label="Rujuk Tabel" imageMso="CrossReferenceInsert" onAction="OnRibbonButtonClick" screentip="Sisip Rujukan Tabel" supertip="Sisipkan teks cross-reference 'Tabel 1.1'."/>
