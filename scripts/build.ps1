@@ -37,6 +37,37 @@ if (-not (Test-Path $srcVbaDir)) {
     exit 1
 }
 
+$packageJsonPath = Join-Path $rootDir "package.json"
+if (-not (Test-Path $packageJsonPath)) {
+    Write-Error "package.json not found: $packageJsonPath"
+    exit 1
+}
+$pkgVersion = (Get-Content -LiteralPath $packageJsonPath -Raw -Encoding UTF8 | ConvertFrom-Json).version
+if ([string]::IsNullOrWhiteSpace($pkgVersion)) {
+    Write-Error "Missing 'version' field in $packageJsonPath"
+    exit 1
+}
+
+$modCorePath = Join-Path $srcVbaDir "modCore.bas"
+if (-not (Test-Path $modCorePath)) {
+    Write-Error "modCore.bas not found: $modCorePath"
+    exit 1
+}
+$modCoreContent = [System.IO.File]::ReadAllText($modCorePath, [System.Text.Encoding]::UTF8)
+$versionRegex = '(?m)(Public Const ERZYSH_VERSION As String = ")([^"]+)(")'
+$versionMatch = [regex]::Match($modCoreContent, $versionRegex)
+if (-not $versionMatch.Success) {
+    Write-Error "Could not find ERZYSH_VERSION constant in $modCorePath"
+    exit 1
+}
+if ($versionMatch.Groups[2].Value -ne $pkgVersion) {
+    $updatedModCore = [regex]::Replace($modCoreContent, $versionRegex, "`${1}$pkgVersion`${3}", 1)
+    [System.IO.File]::WriteAllText($modCorePath, $updatedModCore, (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host "Synced ERZYSH_VERSION in modCore.bas: $($versionMatch.Groups[2].Value) -> $pkgVersion" -ForegroundColor Cyan
+} else {
+    Write-Host "ERZYSH_VERSION in modCore.bas already matches package.json ($pkgVersion)" -ForegroundColor DarkGray
+}
+
 if (-not (Test-Path $ribbonXmlPath)) {
     Write-Error "Ribbon XML file not found: $ribbonXmlPath"
     exit 1
