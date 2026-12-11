@@ -224,14 +224,17 @@ End Function
 ' Simple fast hashing algorithm for VBA without external COM dependencies
 Private Function SimpleCryptHash(ByVal str As String) As String
     Dim i As Long, h1 As Long, h2 As Long
+    Dim cVal As Long
+    Dim d1 As Double, d2 As Double
     h1 = 5381
     h2 = 1777
     
     For i = 1 To Len(str)
-        Dim cVal As Long
         cVal = Asc(Mid$(str, i, 1))
-        h1 = ((h1 * 33) Xor cVal) And &H7FFFFFFF
-        h2 = ((h2 * 37) Xor (cVal * 11)) And &H7FFFFFFF
+        d1 = CDbl(h1) * 33#
+        h1 = (CLng(d1 - Int(d1 / 2147483648#) * 2147483648#) Xor cVal) And &H7FFFFFFF
+        d2 = CDbl(h2) * 37#
+        h2 = (CLng(d2 - Int(d2 / 2147483648#) * 2147483648#) Xor (cVal * 11)) And &H7FFFFFFF
     Next i
     
     SimpleCryptHash = Right$("00000000" & Hex$(h1), 8) & Right$("00000000" & Hex$(h2), 8)

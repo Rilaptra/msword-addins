@@ -1,6 +1,6 @@
 {
   "name": "msword-addins",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "description": "Erzysh VBA Tools - Advanced Microsoft Word Add-in with AI Copilot, Math/LaTeX, Table Engineering, Smart Indentation, and GitHub Auto-Updater",
   "main": "dist/ErzyshVBATools.dotm",
   "type": "module",

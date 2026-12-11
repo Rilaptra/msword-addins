@@ -92,6 +92,10 @@ Public Sub OnRibbonButtonClick(control As Object)
     Exit Sub
 
 CatchRibbonErr:
+    Dim errNum As Long
+    Dim errDesc As String
+    errNum = Err.Number
+    errDesc = Err.Description
     ResetFastModeState
-    MsgBox "Terjadi kesalahan pada tombol Ribbon [" & control.Id & "]:" & vbCrLf & Err.Description, vbCritical, "Ribbon Error"
+    MsgBox "Terjadi kesalahan pada tombol Ribbon [" & control.Id & "] (Error #" & errNum & "):" & vbCrLf & errDesc, vbCritical, "Ribbon Error"
 End Sub
