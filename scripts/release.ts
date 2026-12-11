@@ -2,6 +2,7 @@
 // Automated AI Copilot Release Pipeline for Erzysh VBA Tools
 // Powered by Bun and Google Gemini 3.5 Flash Lite
 
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Bun from "bun";
 import { runVerification } from "./verify";
@@ -63,16 +64,12 @@ function resolveApiKey(): string {
   // Auto-discover from user's primary repo at C:\SHEVA\Project\erzysh\.env.local
   const envPath = "C:\\SHEVA\\Project\\erzysh\\.env.local";
   try {
-    const proc = Bun.spawnSync([
-      "powershell",
-      "-NoProfile",
-      "-Command",
-      `if (Test-Path '${envPath}') { Get-Content '${envPath}' }`,
-    ]);
-    const text = proc.stdout.toString();
-    const match = text.match(/GEMINI_API_KEY=["']?([^"'\r\n]+)/);
-    if (match && match[1]) {
-      return match[1].trim();
+    if (existsSync(envPath)) {
+      const text = readFileSync(envPath, "utf8");
+      const match = text.match(/GEMINI_API_KEY=["']?([^"'\r\n]+)/);
+      if (match && match[1]) {
+        return match[1].trim();
+      }
     }
   } catch {}
 
@@ -80,11 +77,11 @@ function resolveApiKey(): string {
 }
 
 const AIManager = {
-  API_KEY: resolveApiKey(),
   MODEL: "gemini-3.5-flash-lite",
 
   async generateReleaseData(oldVersion: string, diff: string) {
-    if (!this.API_KEY) {
+    const apiKey = resolveApiKey();
+    if (!apiKey) {
       ui.warn(
         "No GEMINI_API_KEY found in environment or C:\\SHEVA\\Project\\erzysh\\.env.local. Using automated semantic fallback.",
       );
@@ -121,13 +118,18 @@ const AIManager = {
 
     try {
       const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${this.MODEL}:generateContent?key=${this.API_KEY}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/${this.MODEL}:generateContent?key=${apiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }),
+          signal: AbortSignal.timeout(15000),
         },
       );
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText}`);
+      }
 
       const data: any = await res.json();
       if (data.error) throw new Error(data.error.message);
@@ -137,10 +139,13 @@ const AIManager = {
       if (!match) throw new Error("AI did not return valid JSON object");
 
       const parsed = JSON.parse(match[0]);
+      if (!parsed.version || !parsed.commitMessage || !parsed.changelog) {
+        throw new Error("AI JSON missing required fields");
+      }
       return {
-        version: parsed.version.replace(/^v/, ""),
-        commitMessage: parsed.commitMessage,
-        changelog: `${parsed.changelog.trim()}\n\n`,
+        version: String(parsed.version).replace(/^v/, ""),
+        commitMessage: String(parsed.commitMessage),
+        changelog: `${String(parsed.changelog).trim()}\n\n`,
       };
     } catch (e: any) {
       ui.warn(
@@ -191,9 +196,11 @@ async function main() {
   const currentVersion = pkgData.version || "1.0.0";
   ui.info(`Current Version: v${currentVersion}`);
 
-  let diff = Shell.run("git diff HEAD", { cwd: root });
+  const diffHead = Shell.exec("git diff HEAD", { cwd: root });
+  let diff = diffHead.success ? diffHead.output : "";
   if (!diff) {
-    diff = Shell.run("git diff --staged", { cwd: root });
+    const diffStaged = Shell.exec("git diff --staged", { cwd: root });
+    diff = diffStaged.success ? diffStaged.output : "";
   }
 
   // STEP 3: AI Copilot Generates Version & Changelog
@@ -205,30 +212,44 @@ async function main() {
   // STEP 4: Update Version Files & Compile .dotm
   ui.step(4, 5, "Synchronize Version & Build Artifacts");
 
-  // 1. Update package.json
+  // 1-3. Read modCore.bas & CHANGELOG.md in parallel, then write updates in parallel
   pkgData.version = releaseData.version;
-  await Bun.write(paths.pkg, `${JSON.stringify(pkgData, null, 2)}\n`);
-  ui.success("package.json updated.");
+  const [rawCoreText, rawChangelogText] = await Promise.all([
+    Bun.file(paths.coreBas).text(),
+    Bun.file(paths.changelog).text(),
+  ]);
 
-  // 2. Update modCore.bas
-  let coreText = await Bun.file(paths.coreBas).text();
-  coreText = coreText.replace(
-    /Public Const ERZYSH_VERSION As String = "[^"]+"/,
+  const versionPattern = /Public Const ERZYSH_VERSION As String = "[^"]+"/;
+  if (!versionPattern.test(rawCoreText)) {
+    throw new Error(
+      "Could not find ERZYSH_VERSION constant in src/vba/modCore.bas",
+    );
+  }
+  const coreText = rawCoreText.replace(
+    versionPattern,
     `Public Const ERZYSH_VERSION As String = "${releaseData.version}"`,
   );
-  await Bun.write(paths.coreBas, coreText);
-  ui.success("src/vba/modCore.bas updated.");
 
-  // 3. Prepend to CHANGELOG.md if not already present
-  let changelogText = await Bun.file(paths.changelog).text();
-  if (!changelogText.includes(`## [${releaseData.version}]`)) {
-    const headerIndex = changelogText.indexOf("## [");
-    if (headerIndex !== -1) {
-      changelogText = `${changelogText.substring(0, headerIndex)}${releaseData.changelog}${changelogText.substring(headerIndex)}`;
-    } else {
-      changelogText += `\n${releaseData.changelog}`;
-    }
-    await Bun.write(paths.changelog, changelogText);
+  const writeTasks: Array<Promise<unknown>> = [
+    Bun.write(paths.pkg, `${JSON.stringify(pkgData, null, 2)}\n`),
+    Bun.write(paths.coreBas, coreText),
+  ];
+
+  let changelogUpdated = false;
+  if (!rawChangelogText.includes(`## [${releaseData.version}]`)) {
+    const headerIndex = rawChangelogText.indexOf("## [");
+    const changelogText =
+      headerIndex !== -1
+        ? `${rawChangelogText.substring(0, headerIndex)}${releaseData.changelog}${rawChangelogText.substring(headerIndex)}`
+        : `${rawChangelogText}\n${releaseData.changelog}`;
+    writeTasks.push(Bun.write(paths.changelog, changelogText));
+    changelogUpdated = true;
+  }
+
+  await Promise.all(writeTasks);
+  ui.success("package.json updated.");
+  ui.success("src/vba/modCore.bas updated.");
+  if (changelogUpdated) {
     ui.success("CHANGELOG.md updated.");
   }
 

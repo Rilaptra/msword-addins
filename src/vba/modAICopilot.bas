@@ -11,6 +11,17 @@ Option Explicit
 Private Const DEFAULT_GEMINI_MODEL As String = "gemini-3.5-flash-lite"
 Private Const FALLBACK_GEMINI_MODEL As String = "gemini-2.5-flash-lite"
 
+Private m_WinHttp As Object
+
+Private Function GetWinHttp() As Object
+    If m_WinHttp Is Nothing Then
+        Set m_WinHttp = CreateObject("WinHttp.WinHttpRequest.5.1")
+    End If
+    ' Resolve, Connect, Send, Receive timeouts (ms)
+    m_WinHttp.SetTimeouts 3000, 5000, 15000, 30000
+    Set GetWinHttp = m_WinHttp
+End Function
+
 ' ==============================================================================
 ' 1. ACADEMIC TEXT POLISHER
 ' ==============================================================================
@@ -37,8 +48,7 @@ Sub AICopilotPolesAkademik()
     apiKey = GetGeminiApiKey(True)
     If Len(apiKey) = 0 Then Exit Sub
 
-    StatusBar = "Erzysh AI Copilot: Menghubungi Gemini 3.5 Flash Lite..."
-    Application.ScreenUpdating = False
+    UpdateFastStatus "Erzysh AI Copilot: Menghubungi Gemini 3.5 Flash Lite...", True
 
     Dim prompt As String
     prompt = "You are a senior academic thesis reviewer and civil engineering professor. " & _
@@ -53,8 +63,7 @@ Sub AICopilotPolesAkademik()
     Dim responseText As String
     responseText = CallGeminiAPI(apiKey, prompt)
 
-    Application.ScreenUpdating = True
-    StatusBar = ""
+    UpdateFastStatus "", True
 
     If Len(Trim$(responseText)) = 0 Then
         MsgBox "Gagal mendapatkan respon dari Gemini AI. Pastikan koneksi internet dan API Key valid.", vbCritical, "AI Error"
@@ -68,8 +77,21 @@ Sub AICopilotPolesAkademik()
                  "Terapkan perubahan ini menggantikan teks terpilih?"
                  
     If MsgBox(previewMsg, vbQuestion + vbYesNo, "AI Copilot Poles Akademik") = vbYes Then
+        Dim ownUndo As Boolean
+        Dim errOccurred As Boolean
+        BeginFastMode True, "Menerapkan poles akademik..."
+        ownUndo = BeginUndoGroup("AI Poles Akademik")
+        On Error GoTo CleanUpPoles
         targetRng.Text = responseText
-        MsgBox "Teks berhasil diperbarui dengan gaya bahasa akademik!", vbInformation, "Selesai"
+CleanUpPoles:
+        If Err.Number <> 0 Then errOccurred = True
+        On Error Resume Next
+        EndUndoGroup ownUndo
+        EndFastMode
+        On Error GoTo 0
+        If Not errOccurred Then
+            MsgBox "Teks berhasil diperbarui dengan gaya bahasa akademik!", vbInformation, "Selesai"
+        End If
     End If
 End Sub
 
@@ -81,9 +103,12 @@ Sub AICopilotTeksKeLatex()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "AICopilotTeksKeLatex"
 
+    Dim targetRng As Range
+    Set targetRng = Selection.Range
+
     Dim inputDesc As String
     If Selection.Type <> wdSelectionIP And Selection.End > Selection.Start Then
-        inputDesc = Trim$(Selection.Range.Text)
+        inputDesc = Trim$(targetRng.Text)
     Else
         inputDesc = InputBox("Ketik deskripsi rumus matematika/teknik dalam bahasa biasa:" & vbCrLf & _
                              "(Contoh: 'tegangan normal sigma sama dengan gaya aksial P dibagi luas penampang A')", _
@@ -96,7 +121,7 @@ Sub AICopilotTeksKeLatex()
     apiKey = GetGeminiApiKey(True)
     If Len(apiKey) = 0 Then Exit Sub
 
-    StatusBar = "Erzysh AI Copilot: Mengonversi deskripsi ke rumus LaTeX..."
+    UpdateFastStatus "Erzysh AI Copilot: Mengonversi deskripsi ke rumus LaTeX...", True
 
     Dim prompt As String
     prompt = "Convert the following description into a valid LaTeX mathematical formula. " & _
@@ -108,7 +133,7 @@ Sub AICopilotTeksKeLatex()
 
     Dim latexOutput As String
     latexOutput = Trim$(CallGeminiAPI(apiKey, prompt))
-    StatusBar = ""
+    UpdateFastStatus "", True
 
     If Len(latexOutput) = 0 Then
         MsgBox "Gagal menghasilkan rumus dari AI.", vbCritical, "AI Error"
@@ -124,13 +149,24 @@ Sub AICopilotTeksKeLatex()
         latexOutput = "$$" & latexOutput & "$$"
     End If
 
-    Dim targetRng As Range
-    Set targetRng = Selection.Range
+    Dim ownUndo As Boolean
+    Dim errOccurred As Boolean
+    BeginFastMode True, "Mengonversi LaTeX ke Equation..."
+    ownUndo = BeginUndoGroup("AI Teks ke LaTeX")
+    On Error GoTo CleanUpAILatex
     targetRng.Text = latexOutput
 
     ' Langsung konversi ke Equation asli Word!
     ConvertLatexInTargetRange ActiveDocument, targetRng
-    MsgBox "Rumus berhasil dibuat dan dikonversi ke Equation Word!", vbInformation, "AI LaTeX Selesai"
+CleanUpAILatex:
+    If Err.Number <> 0 Then errOccurred = True
+    On Error Resume Next
+    EndUndoGroup ownUndo
+    EndFastMode
+    On Error GoTo 0
+    If Not errOccurred Then
+        MsgBox "Rumus berhasil dibuat dan dikonversi ke Equation Word!", vbInformation, "AI LaTeX Selesai"
+    End If
 End Sub
 
 ' ==============================================================================
@@ -159,7 +195,7 @@ Sub AICopilotTerjemahkanAbstrak()
     apiKey = GetGeminiApiKey(True)
     If Len(apiKey) = 0 Then Exit Sub
 
-    StatusBar = "Erzysh AI Copilot: Menerjemahkan abstrak akademik..."
+    UpdateFastStatus "Erzysh AI Copilot: Menerjemahkan abstrak akademik...", True
 
     Dim prompt As String
     prompt = "You are a professional academic translator specializing in engineering and science papers. " & _
@@ -170,7 +206,7 @@ Sub AICopilotTerjemahkanAbstrak()
 
     Dim translated As String
     translated = Trim$(CallGeminiAPI(apiKey, prompt))
-    StatusBar = ""
+    UpdateFastStatus "", True
 
     If Len(translated) = 0 Then
         MsgBox "Gagal menerjemahkan abstrak.", vbCritical, "AI Error"
@@ -183,7 +219,16 @@ Sub AICopilotTerjemahkanAbstrak()
           "Sisipkan hasil terjemahan di bawah teks asli?"
           
     If MsgBox(msg, vbQuestion + vbYesNo, "Terjemah Abstrak") = vbYes Then
+        Dim ownUndo As Boolean
+        BeginFastMode True, "Menyisipkan terjemahan abstrak..."
+        ownUndo = BeginUndoGroup("AI Terjemah Abstrak")
+        On Error GoTo CleanUpTerjemah
         targetRng.InsertAfter vbCrLf & vbCrLf & translated
+CleanUpTerjemah:
+        On Error Resume Next
+        EndUndoGroup ownUndo
+        EndFastMode
+        On Error GoTo 0
     End If
 End Sub
 
@@ -213,7 +258,7 @@ Sub AICopilotPeriksaTataBahasa()
     apiKey = GetGeminiApiKey(True)
     If Len(apiKey) = 0 Then Exit Sub
 
-    StatusBar = "Erzysh AI Copilot: Memeriksa tata bahasa dan ejaan ilmiah..."
+    UpdateFastStatus "Erzysh AI Copilot: Memeriksa tata bahasa dan ejaan ilmiah...", True
 
     Dim prompt As String
     prompt = "You are a proofreader for high-impact academic scientific journals. " & _
@@ -226,7 +271,7 @@ Sub AICopilotPeriksaTataBahasa()
 
     Dim proofResult As String
     proofResult = Trim$(CallGeminiAPI(apiKey, prompt))
-    StatusBar = ""
+    UpdateFastStatus "", True
 
     If Len(proofResult) = 0 Then
         MsgBox "Gagal melakukan pemeriksaan dokumen oleh AI.", vbCritical, "AI Error"
@@ -243,6 +288,9 @@ Sub AICopilotGenerateAbstrak()
     If Not CheckFeatureAccess("AI Generator Abstrak") Then Exit Sub
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "AICopilotGenerateAbstrak"
+
+    Dim insertRng As Range
+    Set insertRng = Selection.Range
 
     Dim targetRng As Range
     If Selection.Type <> wdSelectionIP And Selection.End > Selection.Start Then
@@ -262,7 +310,7 @@ Sub AICopilotGenerateAbstrak()
     apiKey = GetGeminiApiKey(True)
     If Len(apiKey) = 0 Then Exit Sub
 
-    StatusBar = "Erzysh AI Copilot: Menyusun abstrak terstruktur skripsi..."
+    UpdateFastStatus "Erzysh AI Copilot: Menyusun abstrak terstruktur skripsi...", True
 
     Dim prompt As String
     prompt = "Based on the provided thesis excerpt, write a professional, structured academic abstract in Indonesian (approximately 200-250 words) followed by 5 relevant keywords. " & _
@@ -275,7 +323,7 @@ Sub AICopilotGenerateAbstrak()
 
     Dim abstractResult As String
     abstractResult = Trim$(CallGeminiAPI(apiKey, prompt))
-    StatusBar = ""
+    UpdateFastStatus "", True
 
     If Len(abstractResult) = 0 Then
         MsgBox "Gagal menyusun abstrak dari AI.", vbCritical, "AI Error"
@@ -288,7 +336,16 @@ Sub AICopilotGenerateAbstrak()
           "Sisipkan draft abstrak ini pada posisi kursor saat ini?"
 
     If MsgBox(msg, vbQuestion + vbYesNo, "Draft Abstrak Selesai") = vbYes Then
-        Selection.TypeText vbCrLf & abstractResult & vbCrLf
+        Dim ownUndo As Boolean
+        BeginFastMode True, "Menyisipkan draft abstrak..."
+        ownUndo = BeginUndoGroup("AI Draft Abstrak")
+        On Error GoTo CleanUpAbstrak
+        insertRng.Text = vbCrLf & abstractResult & vbCrLf
+CleanUpAbstrak:
+        On Error Resume Next
+        EndUndoGroup ownUndo
+        EndFastMode
+        On Error GoTo 0
     End If
 End Sub
 
@@ -296,9 +353,9 @@ End Sub
 ' 6. API KEY & CONFIGURATION WITH AUTO-DISCOVERY
 ' ==============================================================================
 Public Function GetGeminiApiKey(Optional ByVal promptIfMissing As Boolean = True) As String
-    ' 1. Check Registry
+    ' 1. Check Cached Settings / Registry
     Dim k As String
-    k = Trim$(GetSetting("ErzyshVBA", "AICopilot", "ApiKey", ""))
+    k = Trim$(GetSettingCached("AICopilot", "ApiKey", ""))
     
     ' 2. Check Environment Variable
     If Len(k) = 0 Then
@@ -309,7 +366,7 @@ Public Function GetGeminiApiKey(Optional ByVal promptIfMissing As Boolean = True
     If Len(k) = 0 Then
         k = DiscoverApiKeyFromLocalEnv()
         If Len(k) > 0 Then
-            SaveSetting "ErzyshVBA", "AICopilot", "ApiKey", k
+            SaveSettingCached "AICopilot", "ApiKey", k
         End If
     End If
     
@@ -320,7 +377,7 @@ Public Function GetGeminiApiKey(Optional ByVal promptIfMissing As Boolean = True
                      "Setup Gemini API Key")
         k = Trim$(k)
         If Len(k) > 0 Then
-            SaveSetting "ErzyshVBA", "AICopilot", "ApiKey", k
+            SaveSettingCached "AICopilot", "ApiKey", k
             MsgBox "API Key berhasil disimpan di Registry perangkat ini!", vbInformation, "Setup Selesai"
         End If
     End If
@@ -366,7 +423,7 @@ Sub AICopilotAturApiKey()
                       "Konfigurasi API Key", currentKey)
     If StrPtr(newKey) = 0 Then Exit Sub
     newKey = Trim$(newKey)
-    SaveSetting "ErzyshVBA", "AICopilot", "ApiKey", newKey
+    SaveSettingCached "AICopilot", "ApiKey", newKey
     MsgBox "API Key berhasil diperbarui!", vbInformation, "Tersimpan"
 End Sub
 
@@ -377,10 +434,10 @@ Private Function CallGeminiAPI(ByVal apiKey As String, ByVal promptText As Strin
     On Error GoTo CatchErr
     
     Dim http As Object
-    Set http = CreateObject("MSXML2.ServerXMLHTTP.6.0")
+    Set http = GetWinHttp()
     
     Dim modelName As String
-    modelName = GetSetting("ErzyshVBA", "AICopilot", "Model", DEFAULT_GEMINI_MODEL)
+    modelName = GetSettingCached("AICopilot", "Model", DEFAULT_GEMINI_MODEL)
     
     Dim url As String
     url = "https://generativelanguage.googleapis.com/v1beta/models/" & modelName & ":generateContent?key=" & apiKey
@@ -417,18 +474,21 @@ Private Function CallGeminiAPI(ByVal apiKey As String, ByVal promptText As Strin
     Exit Function
 
 CatchErr:
+    Set m_WinHttp = Nothing
     MsgBox "Koneksi ke Gemini AI gagal: " & Err.Description, vbCritical, "Network Error"
     CallGeminiAPI = ""
 End Function
 
 Private Function EscapeJsonString(ByVal str As String) As String
     Dim res As String
-    res = Replace(str, "\", "\\")
-    res = Replace(res, """", "\""")
-    res = Replace(res, vbCrLf, "\n")
-    res = Replace(res, vbCr, "\n")
-    res = Replace(res, vbLf, "\n")
-    res = Replace(res, vbTab, "\t")
+    res = Replace$(str, "\", "\\")
+    res = Replace$(res, """", "\""")
+    res = Replace$(res, vbCrLf, "\n")
+    res = Replace$(res, vbCr, "\n")
+    res = Replace$(res, vbLf, "\n")
+    res = Replace$(res, vbTab, "\t")
+    res = Replace$(res, Chr$(8), "\b")
+    res = Replace$(res, Chr$(12), "\f")
     EscapeJsonString = res
 End Function
 
@@ -443,42 +503,67 @@ Private Function ExtractGeminiResponseText(ByVal json As String) As String
         p1 = p1 + 9
     End If
     
-    Dim i As Long, ch As String, isEscaped As Boolean, outStr As String
-    Dim hexCode As String
-    
+    Dim n As Long
+    n = Len(json)
+    Dim buf() As String
+    Dim cap As Long
+    Dim cnt As Long
+    cap = 128
+    ReDim buf(0 To cap - 1)
+    cnt = 0
+
+    Dim i As Long, spanStart As Long
+    Dim ch As String, hexCode As String, escVal As String
     i = p1
-    Do While i <= Len(json)
+    spanStart = p1
+
+    Do While i <= n
         ch = Mid$(json, i, 1)
-        If isEscaped Then
+        If ch = "\" Then
+            If i > spanStart Then
+                If cnt >= cap Then cap = cap * 2: ReDim Preserve buf(0 To cap - 1)
+                buf(cnt) = Mid$(json, spanStart, i - spanStart)
+                cnt = cnt + 1
+            End If
+            i = i + 1
+            If i > n Then Exit Do
+            ch = Mid$(json, i, 1)
             Select Case ch
-                Case "n": outStr = outStr & vbCrLf
-                Case "t": outStr = outStr & vbTab
-                Case "r": ' skip carriage return
-                Case "\": outStr = outStr & "\"
-                Case """": outStr = outStr & """"
-                Case "/": outStr = outStr & "/"
+                Case "n": escVal = vbCrLf
+                Case "t": escVal = vbTab
+                Case "r": escVal = ""
+                Case "\": escVal = "\"
+                Case """": escVal = """"
+                Case "/": escVal = "/"
                 Case "u"
-                    ' Handle \uXXXX unicode sequences
-                    If i + 4 <= Len(json) Then
+                    If i + 4 <= n Then
                         hexCode = Mid$(json, i + 1, 4)
-                        outStr = outStr & ChrW(CLng("&H" & hexCode))
+                        escVal = ChrW$(CLng("&H" & hexCode))
                         i = i + 4
                     Else
-                        outStr = outStr & "u"
+                        escVal = "u"
                     End If
                 Case Else
-                    outStr = outStr & ch
+                    escVal = ch
             End Select
-            isEscaped = False
-        ElseIf ch = "\" Then
-            isEscaped = True
+            If Len(escVal) > 0 Then
+                If cnt >= cap Then cap = cap * 2: ReDim Preserve buf(0 To cap - 1)
+                buf(cnt) = escVal
+                cnt = cnt + 1
+            End If
+            spanStart = i + 1
         ElseIf ch = """" Then
+            If i > spanStart Then
+                If cnt >= cap Then cap = cap * 2: ReDim Preserve buf(0 To cap - 1)
+                buf(cnt) = Mid$(json, spanStart, i - spanStart)
+                cnt = cnt + 1
+            End If
             Exit Do
-        Else
-            outStr = outStr & ch
         End If
         i = i + 1
     Loop
-    
-    ExtractGeminiResponseText = Trim$(outStr)
+
+    If cnt = 0 Then Exit Function
+    ReDim Preserve buf(0 To cnt - 1)
+    ExtractGeminiResponseText = Trim$(Join$(buf, ""))
 End Function

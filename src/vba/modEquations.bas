@@ -8,7 +8,20 @@ Option Explicit
 ' ==============================================================================
 
 Private mathDictCache As Object
-Private regExCache As Object
+Private rxTextCmd As Object
+Private rxSqrtN As Object
+Private rxSqrt As Object
+Private rxFrac As Object
+Private rxSubSup As Object
+Private rxBar As Object
+Private rxHat As Object
+Private rxVec As Object
+Private rxBraces As Object
+Private rxLatexCmd As Object
+Private mRelOps As String
+Private mBinOps As String
+Private mUnarySignOps As String
+Private mUnaryPrevChars As String
 
 ' ==============================================================================
 ' 1. FORMAT EQUATION + AUTO CONVERT LATEX (TNR <-> CAMBRIA MATH)
@@ -18,34 +31,45 @@ Sub FormatEquationTNR()
     Dim doc As Document
     Set doc = ActiveDocument
 
+    Dim targetRng As Range
     ' Jika kursor tidak memblok teks dan tidak berada di dalam Equation,
     ' cek apakah paragraf saat ini mengandung kode LaTeX
     If Selection.Type = wdSelectionIP And Selection.OMaths.Count = 0 Then
         If HasLatexDelimiter(Selection.Paragraphs(1).Range.Text) Then
-            Selection.Paragraphs(1).Range.Select
+            Set targetRng = Selection.Paragraphs(1).Range
+        Else
+            Set targetRng = Selection.Range
         End If
+    Else
+        Set targetRng = Selection.Range
     End If
 
     ' Jika di dalam blok seleksi terdapat LaTeX mentah, konversi dulu menjadi Equation
-    If Selection.End > Selection.Start Then
-        If HasLatexDelimiter(Selection.Range.Text) Then
-            ConvertLatexInTargetRange doc, Selection.Range
+    Dim ownUndo As Boolean
+    Dim fastStarted As Boolean
+    ownUndo = BeginUndoGroup("Format Equation")
+    On Error GoTo CleanUpEq
+
+    If targetRng.End > targetRng.Start Then
+        If HasLatexDelimiter(targetRng.Text) Then
+            ConvertLatexInTargetRange doc, targetRng
+            Set targetRng = Selection.Range
         End If
     End If
 
     ' Validate if there is at least one Equation in the selection / cursor position
-    If Selection.OMaths.Count = 0 Then
+    If targetRng.OMaths.Count = 0 Then
         If Not isSilentExecution Then
             MsgBox "Tidak ada Equation maupun sintaks LaTeX ($...$ / \[...\]) pada blok seleksi / posisi kursor!", vbExclamation, "Warning"
         End If
-        Exit Sub
+        GoTo CleanUpEq
     End If
 
-    ' Retrieve previously saved preferences from registry (persists across sessions)
+    ' Retrieve previously saved preferences from cached settings
     Dim savedFontMode As String
     Dim savedLayoutMode As String
-    savedFontMode = GetSetting("ErzyshVBA", "EquationFormat", "FontMode", "T")
-    savedLayoutMode = GetSetting("ErzyshVBA", "EquationFormat", "LayoutMode", "I")
+    savedFontMode = GetSettingCached("EquationFormat", "FontMode", "T")
+    savedLayoutMode = GetSettingCached("EquationFormat", "LayoutMode", "I")
 
     Dim fontKey As String
     Dim modeKey As String
@@ -63,11 +87,11 @@ Sub FormatEquationTNR()
                              "C = Cambria Math / Semula (Kembalikan ke Math Text Default)" & vbCrLf & _
                              "K = Keep / Tetap (Jangan ubah font equation)" & vbCrLf & vbCrLf & _
                              "Pilihan saat ini (Enter untuk pakai nilai terakhir):", "Font Equation", savedFontMode)
-        If StrPtr(inputFont) = 0 Then Exit Sub ' Cancel pressed
+        If StrPtr(inputFont) = 0 Then GoTo CleanUpEq ' Cancel pressed
 
         fontKey = UCase$(Left$(Trim$(inputFont), 1))
         If InStr("TCK", fontKey) = 0 Or Len(fontKey) = 0 Then fontKey = savedFontMode
-        SaveSetting "ErzyshVBA", "EquationFormat", "FontMode", fontKey
+        SaveSettingCached "EquationFormat", "FontMode", fontKey
 
         ' 2. Prompt for Layout/Mode Option (I = Inline + Hapus Enter, D = Display, K = Keep/Sesuai Tipe LaTeX)
         Dim inputMode As String
@@ -76,33 +100,34 @@ Sub FormatEquationTNR()
                              "D = Display (Berdiri sendiri di tengah baris)" & vbCrLf & _
                              "K = Keep / Otomatis sesuai delimiter ($ = Inline, $$ = Display)" & vbCrLf & vbCrLf & _
                              "Pilihan saat ini (Enter untuk pakai nilai terakhir):", "Mode Equation", savedLayoutMode)
-        If StrPtr(inputMode) = 0 Then Exit Sub ' Cancel pressed
+        If StrPtr(inputMode) = 0 Then GoTo CleanUpEq ' Cancel pressed
 
         modeKey = UCase$(Left$(Trim$(inputMode), 1))
         If InStr("IDK", modeKey) = 0 Or Len(modeKey) = 0 Then modeKey = savedLayoutMode
-        SaveSetting "ErzyshVBA", "EquationFormat", "LayoutMode", modeKey
+        SaveSettingCached "EquationFormat", "LayoutMode", modeKey
     End If
 
     ' Catat sebagai macro terakhir yang dijalankan
     CatatMacroTerakhir "FormatEquationTNR"
 
     Dim savedRange As Range
-    Set savedRange = Selection.Range
+    Set savedRange = targetRng.Duplicate
 
     Dim savedStart As Long
     savedStart = savedRange.Start
 
     Dim isSinglePara As Boolean
-    isSinglePara = (Selection.Paragraphs.Count = 1)
+    isSinglePara = (targetRng.Paragraphs.Count = 1)
 
-    ' Collect all OMath objects in Selection first
+    ' Collect all OMath objects in target range first
     Dim eqList As New Collection
     Dim eq As OMath
-    For Each eq In Selection.OMaths
+    For Each eq In targetRng.OMaths
         eqList.Add eq
     Next eq
 
-    Application.ScreenUpdating = False
+    BeginFastMode True, "Memformat " & eqList.Count & " equation..."
+    fastStarted = True
 
     Dim i As Long
     Dim scanPos As Long
@@ -112,19 +137,19 @@ Sub FormatEquationTNR()
 
     For i = 1 To eqList.Count
         Set eq = eqList(i)
+        If (i And 7) = 0 Then
+            UpdateFastStatus "Memformat equation " & i & "/" & eqList.Count & "..."
+        End If
 
-        ' A. Apply Font Option ("T" = TNR Normal Text, "C" = Revert to Default Math Text)
-        ApplyEquationFont eq, doc, fontKey
-
-        ' B. Apply Layout / Position Mode Option
+        ' A. Apply Layout / Position Mode Option first so font isn't overridden
         Select Case modeKey
             Case "D"
                 ' Set to Display mode (centered on its own line)
-                eq.Type = wdOMathDisplay
+                If eq.Type <> wdOMathDisplay Then eq.Type = wdOMathDisplay
 
             Case "I"
                 ' Set to Inline mode and merge Enter before & after the equation
-                eq.Type = wdOMathInline
+                If eq.Type <> wdOMathInline Then eq.Type = wdOMathInline
 
                 ' 1) Check and remove Enter (vbCr / Shift+Enter) AFTER the equation
                 scanPos = eq.Range.End
@@ -168,12 +193,6 @@ Sub FormatEquationTNR()
 
                         ' Delete the Enter (paragraph/line break) after the equation
                         doc.Range(eq.Range.End, eq.Range.End + 1).Delete
-                        If eq.Range.End < doc.Content.End Then
-                            If doc.Range(eq.Range.End, eq.Range.End + 1).Text = vbCr Then
-                                doc.Range(eq.Range.End + 1, eq.Range.End + 1).Select
-                                Selection.TypeBackspace
-                            End If
-                        End If
                     End If
                 End If
 
@@ -221,30 +240,27 @@ Sub FormatEquationTNR()
 
                             ' Delete the Enter (paragraph/line break) before the equation
                             doc.Range(eq.Range.Start - 1, eq.Range.Start).Delete
-                            If eq.Range.Start > 0 Then
-                                If doc.Range(eq.Range.Start - 1, eq.Range.Start).Text = vbCr Then
-                                    doc.Range(eq.Range.Start, eq.Range.Start).Select
-                                    Selection.TypeBackspace
-                                End If
-                            End If
                         End If
                     End If
                 End If
 
                 ' Re-ensure Inline mode after merging paragraphs
-                eq.Type = wdOMathInline
+                If eq.Type <> wdOMathInline Then eq.Type = wdOMathInline
 
             ' Case "K": Do not modify Inline/Display state or line breaks
         End Select
 
-        ' C. Re-verify Font after mode/paragraph change so Word doesn't override it
+        ' B. Apply Font Option ("T" = TNR Normal Text, "C" = Revert to Default Math Text)
         ApplyEquationFont eq, doc, fontKey
     Next i
 
     ' Restore selection range
     savedRange.Select
 
-    Application.ScreenUpdating = True
+CleanUpEq:
+    On Error Resume Next
+    If fastStarted Then EndFastMode
+    EndUndoGroup ownUndo
 End Sub
 
 Public Sub ApplyEquationFont(ByVal eq As OMath, ByVal doc As Document, ByVal fontKey As String)
@@ -287,14 +303,35 @@ Private Sub RemoveTnrEquationSpaces(ByVal eq As OMath, ByVal doc As Document)
     spRel = ChrW(&H2005)
     spBin = ChrW(&H2009)
 
-    Dim p As Long
+    Dim eqStart As Long, eqEnd As Long
+    Dim eqText As String
+    eqStart = eq.Range.Start
+    eqEnd = eq.Range.End
+    eqText = eq.Range.Text
+
+    If InStr(1, eqText, spRel, vbBinaryCompare) = 0 And InStr(1, eqText, spBin, vbBinaryCompare) = 0 Then
+        On Error GoTo 0
+        Exit Sub
+    End If
+
+    Dim p As Long, k As Long
     Dim ch As String
-    For p = eq.Range.End - 1 To eq.Range.Start Step -1
-        ch = doc.Range(p, p + 1).Text
-        If ch = spRel Or ch = spBin Then
-            doc.Range(p, p + 1).Delete
-        End If
-    Next p
+    If Len(eqText) = (eqEnd - eqStart) Then
+        For k = Len(eqText) To 1 Step -1
+            ch = Mid$(eqText, k, 1)
+            If ch = spRel Or ch = spBin Then
+                p = eqStart + k - 1
+                doc.Range(p, p + 1).Delete
+            End If
+        Next k
+    Else
+        For p = eqEnd - 1 To eqStart Step -1
+            ch = doc.Range(p, p + 1).Text
+            If ch = spRel Or ch = spBin Then
+                doc.Range(p, p + 1).Delete
+            End If
+        Next p
+    End If
     On Error GoTo 0
 End Sub
 
@@ -318,66 +355,84 @@ End Sub
 
 Private Sub ApplyTnrEquationSpaces(ByVal eq As OMath, ByVal doc As Document)
     On Error Resume Next
+    InitCaches
+
     Dim spRel As String, spBin As String
     spRel = ChrW(&H2005) ' Four-Per-Em Space (0.25 em)
     spBin = ChrW(&H2009) ' Thin Space (0.20 em)
-
-    Dim relOps As String, binOps As String, unarySignOps As String, unaryPrevChars As String
-    relOps = "=<> " & ChrW(8804) & ChrW(8805) & ChrW(8800) & ChrW(8776) & ChrW(8801) & ChrW(8764) & _
-             ChrW(8594) & ChrW(8592) & ChrW(8596) & ChrW(8658) & ChrW(8660)
-    relOps = Replace(relOps, " ", "")
-
-    binOps = "+-" & ChrW(8722) & ChrW(215) & ChrW(247) & ChrW(177) & ChrW(8723) & ChrW(183) & ChrW(8729)
-    unarySignOps = "+-" & ChrW(8722) & ChrW(177) & ChrW(8723)
-    unaryPrevChars = "([{,;:" & relOps & binOps
 
     Dim argStarts As Object
     Set argStarts = CreateObject("Scripting.Dictionary")
     CollectMathArgStarts eq.Functions, argStarts
 
     Dim eqStart As Long, eqEnd As Long
+    Dim eqText As String
+    Dim useFastStr As Boolean
     eqStart = eq.Range.Start
     eqEnd = eq.Range.End
+    eqText = eq.Range.Text
+    useFastStr = (Len(eqText) = (eqEnd - eqStart))
 
-    Dim p As Long, scanPos As Long
+    Dim p As Long, scanPos As Long, idx As Long
     Dim ch As String, prevCh As String, nextCh As String, backCh As String
     Dim spToUse As String
     Dim isUnary As Boolean
+    Dim lastInsertedBefore As Long
+    lastInsertedBefore = -1
 
     For p = eqEnd - 1 To eqStart Step -1
-        ch = doc.Range(p, p + 1).Text
+        If useFastStr Then
+            idx = p - eqStart + 1
+            ch = Mid$(eqText, idx, 1)
+        Else
+            ch = doc.Range(p, p + 1).Text
+        End If
         If Len(ch) <> 1 Then GoTo NextChar
 
         If p > eqStart Then
-            prevCh = doc.Range(p - 1, p).Text
+            If useFastStr Then
+                prevCh = Mid$(eqText, idx - 1, 1)
+            Else
+                prevCh = doc.Range(p - 1, p).Text
+            End If
         Else
             prevCh = ""
         End If
 
         If p + 1 < eqEnd Then
-            nextCh = doc.Range(p + 1, p + 1 + 1).Text
+            If useFastStr And lastInsertedBefore = p + 1 Then
+                nextCh = spRel
+            ElseIf useFastStr Then
+                nextCh = Mid$(eqText, idx + 1, 1)
+            Else
+                nextCh = doc.Range(p + 1, p + 2).Text
+            End If
         Else
             nextCh = ""
         End If
 
         spToUse = ""
 
-        If InStr(1, relOps, ch, vbBinaryCompare) > 0 Then
+        If InStr(1, mRelOps, ch, vbBinaryCompare) > 0 Then
             If (ch = "<" Or ch = ">") And _
                (InStr(1, "<>=", prevCh, vbBinaryCompare) > 0 Or InStr(1, "<>=", nextCh, vbBinaryCompare) > 0) Then
                 spToUse = ""
             Else
                 spToUse = spRel
             End If
-        ElseIf InStr(1, binOps, ch, vbBinaryCompare) > 0 Then
+        ElseIf InStr(1, mBinOps, ch, vbBinaryCompare) > 0 Then
             isUnary = False
-            If InStr(1, unarySignOps, ch, vbBinaryCompare) > 0 Then
+            If InStr(1, mUnarySignOps, ch, vbBinaryCompare) > 0 Then
                 If p = eqStart Or argStarts.exists(p) Then
                     isUnary = True
                 Else
                     scanPos = p - 1
                     Do While scanPos >= eqStart
-                        backCh = doc.Range(scanPos, scanPos + 1).Text
+                        If useFastStr Then
+                            backCh = Mid$(eqText, scanPos - eqStart + 1, 1)
+                        Else
+                            backCh = doc.Range(scanPos, scanPos + 1).Text
+                        End If
                         If backCh = " " Or backCh = Chr$(160) Or backCh = spRel Or backCh = spBin Then
                             scanPos = scanPos - 1
                         Else
@@ -386,7 +441,7 @@ Private Sub ApplyTnrEquationSpaces(ByVal eq As OMath, ByVal doc As Document)
                     Loop
                     If scanPos < eqStart Then
                         isUnary = True
-                    ElseIf InStr(1, unaryPrevChars, backCh, vbBinaryCompare) > 0 Then
+                    ElseIf InStr(1, mUnaryPrevChars, backCh, vbBinaryCompare) > 0 Then
                         isUnary = True
                     End If
                 End If
@@ -406,6 +461,7 @@ Private Sub ApplyTnrEquationSpaces(ByVal eq As OMath, ByVal doc As Document)
             If p > eqStart Then
                 If prevCh <> " " And prevCh <> Chr$(160) And prevCh <> spRel And prevCh <> spBin Then
                     doc.Range(p, p).InsertBefore spToUse
+                    lastInsertedBefore = p
                 End If
             End If
         End If
@@ -471,9 +527,8 @@ Public Sub ConvertLatexInTargetRange(ByVal doc As Document, ByVal targetRng As R
     Dim endLimitRng As Range
     Dim rangeText As String
     Dim dollarCount As Long
-    Dim origPagination As Boolean
-    Dim undoRec As UndoRecord
     Dim ownUndo As Boolean
+    Dim fastStarted As Boolean
     
     rangeText = targetRng.Text
     dollarCount = Len(rangeText) - Len(Replace(rangeText, "$", ""))
@@ -486,20 +541,15 @@ Public Sub ConvertLatexInTargetRange(ByVal doc As Document, ByVal targetRng As R
         On Error GoTo 0
     End If
     
-    startPosLimit = targetRng.Start
-    Set endLimitRng = doc.Range(targetRng.End, targetRng.End)
-    
-    Application.ScreenUpdating = False
-    origPagination = Options.Pagination
-    Options.Pagination = False
-    
-    Set undoRec = Application.UndoRecord
-    ownUndo = Not undoRec.IsRecordingCustomRecord
-    If ownUndo Then
-        undoRec.StartCustomRecord "Konversi LaTeX ke Equation"
-    End If
-    
     On Error GoTo CleanUp
+    startPosLimit = targetRng.Start
+    Set endLimitRng = targetRng.Duplicate
+    endLimitRng.Collapse wdCollapseEnd
+    
+    ownUndo = BeginUndoGroup("Konversi LaTeX ke Equation")
+    BeginFastMode True, "Mengkonversi LaTeX ke Equation..."
+    fastStarted = True
+    
     InitCaches
     
     ' 1. Proses \[ ... \] (Mendukung multi-baris, Display jika sendirian di paragraf)
@@ -527,17 +577,26 @@ Public Sub ConvertLatexInTargetRange(ByVal doc As Document, ByVal targetRng As R
     End If
     
     ' Seleksi kembali rentang hasil konversi
-    If startPosLimit <= endLimitRng.Start Then
-        doc.Range(startPosLimit, endLimitRng.Start).Select
+    Dim finalEnd As Long
+    finalEnd = endLimitRng.Start
+    If finalEnd > doc.Content.End Then finalEnd = doc.Content.End
+    If startPosLimit <= finalEnd Then
+        doc.Range(startPosLimit, finalEnd).Select
     End If
 
 CleanUp:
-    If ownUndo And undoRec.IsRecordingCustomRecord Then
-        undoRec.EndCustomRecord
-    End If
-    Options.Pagination = origPagination
-    Application.ScreenUpdating = True
+    On Error Resume Next
+    If fastStarted Then EndFastMode
+    EndUndoGroup ownUndo
 End Sub
+
+Private Function CreateGlobalRegex(ByVal patternStr As String) As Object
+    Dim rx As Object
+    Set rx = CreateObject("VBScript.RegExp")
+    rx.Global = True
+    rx.Pattern = patternStr
+    Set CreateGlobalRegex = rx
+End Function
 
 Private Sub InitCaches()
     If mathDictCache Is Nothing Then
@@ -587,10 +646,26 @@ Private Sub InitCaches()
         AddDictIfMissing "\Sigma", ChrW(931)
         AddDictIfMissing "\Omega", ChrW(937)
     End If
-    
-    If regExCache Is Nothing Then
-        Set regExCache = CreateObject("VBScript.RegExp")
-        regExCache.Global = True
+
+    If rxLatexCmd Is Nothing Then
+        Set rxTextCmd = CreateGlobalRegex("\\(?:text|mathrm|textbf|operatorname)\{([^{}]*)\}")
+        Set rxSqrtN = CreateGlobalRegex("\\sqrt\[([^\[\]]*)\]\{([^{}]*)\}")
+        Set rxSqrt = CreateGlobalRegex("\\sqrt\{([^{}]*)\}")
+        Set rxFrac = CreateGlobalRegex("\\frac\{([^{}]*)\}\{([^{}]*)\}")
+        Set rxSubSup = CreateGlobalRegex("([_\^])\{([^{}]*)\}")
+        Set rxBar = CreateGlobalRegex("\\bar\{([^{}]*)\}")
+        Set rxHat = CreateGlobalRegex("\\hat\{([^{}]*)\}")
+        Set rxVec = CreateGlobalRegex("\\vec\{([^{}]*)\}")
+        Set rxBraces = CreateGlobalRegex("\{([^{}]*)\}")
+        Set rxLatexCmd = CreateGlobalRegex("\\[a-zA-Z]+")
+    End If
+
+    If Len(mRelOps) = 0 Then
+        mRelOps = "=<>" & ChrW(8804) & ChrW(8805) & ChrW(8800) & ChrW(8776) & ChrW(8801) & ChrW(8764) & _
+                  ChrW(8594) & ChrW(8592) & ChrW(8596) & ChrW(8658) & ChrW(8660)
+        mBinOps = "+-" & ChrW(8722) & ChrW(215) & ChrW(247) & ChrW(177) & ChrW(8723) & ChrW(183) & ChrW(8729)
+        mUnarySignOps = "+-" & ChrW(8722) & ChrW(177) & ChrW(8723)
+        mUnaryPrevChars = "([{,;:" & mRelOps & mBinOps
     End If
 End Sub
 
@@ -604,12 +679,16 @@ Private Sub ProcessLatexInRange(ByVal doc As Document, ByVal startPosLimit As Lo
     Dim searchRng As Range
     Dim endRng As Range
     Dim eqRng As Range
+    Dim oMathRng As Range
+    Dim newEq As OMath
+    Dim targetType As WdOMathType
     Dim startPos As Long, innerStart As Long
     Dim rawLatex As String, cleanLinear As String
     Dim isSoloInParagraph As Boolean
     Dim paraText As String
     Dim isValidBlock As Boolean
     Dim loopGuard As Long
+    Dim eqCount As Long
     
     Do While True
         loopGuard = loopGuard + 1
@@ -667,19 +746,26 @@ Private Sub ProcessLatexInRange(ByVal doc As Document, ByVal startPosLimit As Lo
             End If
             
             On Error Resume Next
-            eqRng.Select
-            Set eqRng = Selection.OMaths.Add(Selection.Range)
+            Set oMathRng = eqRng.OMaths.Add(eqRng)
             
-            If Err.Number = 0 And Selection.OMaths.Count > 0 Then
-                Selection.OMaths.BuildUp
-                
-                If forceInline Or Not isSoloInParagraph Then
-                    Selection.OMaths(1).Type = wdOMathInline
-                Else
-                    Selection.OMaths(1).Type = wdOMathDisplay
+            If Err.Number = 0 And Not oMathRng Is Nothing Then
+                If oMathRng.OMaths.Count > 0 Then
+                    Set newEq = oMathRng.OMaths(1)
+                    newEq.BuildUp
+                    
+                    If forceInline Or Not isSoloInParagraph Then
+                        targetType = wdOMathInline
+                    Else
+                        targetType = wdOMathDisplay
+                    End If
+                    If newEq.Type <> targetType Then newEq.Type = targetType
+                    
+                    Set eqRng = newEq.Range
+                    eqCount = eqCount + 1
+                    If (eqCount And 7) = 0 Then
+                        UpdateFastStatus "Mengkonversi LaTeX (" & eqCount & " persamaan)..."
+                    End If
                 End If
-                
-                Set eqRng = Selection.OMaths(1).Range
             End If
             Err.Clear
             On Error GoTo 0
@@ -707,6 +793,10 @@ Public Function LatexToLinearFast(ByVal tex As String) As String
         tex = Replace(tex, vbLf, " ")
     End If
     tex = Trim$(tex)
+
+    ' Normalisasi pemisah desimal LaTeX {,} / {.} sebelum cek backslash (agar ekspresi tanpa \ seperti 0{,}2h tetap bersih)
+    If InStr(tex, "{,}") > 0 Then tex = Replace(tex, "{,}", ",")
+    If InStr(tex, "{.}") > 0 Then tex = Replace(tex, "{.}", ".")
     
     If InStr(tex, "\") > 0 Then
         ' 2. Lindungi kurung kurawal literal \{ dan \}
@@ -720,8 +810,6 @@ Public Function LatexToLinearFast(ByVal tex As String) As String
         tex = Replace(tex, "\right", "")
         tex = Replace(tex, "\dfrac", "\frac")
         tex = Replace(tex, "\tfrac", "\frac")
-        tex = Replace(tex, "{,}", ",")
-        tex = Replace(tex, "{.}", ".")
 
         ' Perintah spasi LaTeX
         tex = Replace(tex, "\qquad", "  ")
@@ -760,69 +848,74 @@ Public Function LatexToLinearFast(ByVal tex As String) As String
 
                 ' Teks tegak: \text{...}, \mathrm{...}, \textbf{...}, \operatorname{...}
                 If InStr(tex, "\text") > 0 Or InStr(tex, "\mathrm") > 0 Or InStr(tex, "\operatorname") > 0 Then
-                    regExCache.Pattern = "\\(?:text|mathrm|textbf|operatorname)\{([^{}]*)\}"
-                    tex = regExCache.Replace(tex, """$1""")
+                    tex = rxTextCmd.Replace(tex, """$1""")
                 End If
 
                 ' Akar pangkat-n & akar kuadrat: \sqrt[n]{x} -> \sqrt(n&x), \sqrt{x} -> \sqrt(x)
                 If InStr(tex, "\sqrt") > 0 Then
-                    regExCache.Pattern = "\\sqrt\[([^\[\]]*)\]\{([^{}]*)\}"
-                    tex = regExCache.Replace(tex, "\sqrt($1&$2)")
-
-                    regExCache.Pattern = "\\sqrt\{([^{}]*)\}"
-                    tex = regExCache.Replace(tex, "\sqrt($1)")
+                    tex = rxSqrtN.Replace(tex, "\sqrt($1&$2)")
+                    tex = rxSqrt.Replace(tex, "\sqrt($1)")
                 End If
 
                 ' Pecahan: \frac{a}{b} -> (a)/(b)
                 If InStr(tex, "\frac") > 0 Then
-                    regExCache.Pattern = "\\frac\{([^{}]*)\}\{([^{}]*)\}"
-                    tex = regExCache.Replace(tex, "($1)/($2)")
+                    tex = rxFrac.Replace(tex, "($1)/($2)")
                 End If
 
                 ' Subscript & Superscript: x_{ab} -> x_(ab), x^{2n} -> x^(2n)
-                regExCache.Pattern = "([_\^])\{([^{}]*)\}"
-                tex = regExCache.Replace(tex, "$1($2)")
+                tex = rxSubSup.Replace(tex, "$1($2)")
 
                 ' Accents: \bar{x}, \hat{x}, \vec{x}
-                If InStr(tex, "\bar") > 0 Then
-                    regExCache.Pattern = "\\bar\{([^{}]*)\}"
-                    tex = regExCache.Replace(tex, "($1\bar)")
-                End If
-                If InStr(tex, "\hat") > 0 Then
-                    regExCache.Pattern = "\\hat\{([^{}]*)\}"
-                    tex = regExCache.Replace(tex, "($1\hat)")
-                End If
-                If InStr(tex, "\vec") > 0 Then
-                    regExCache.Pattern = "\\vec\{([^{}]*)\}"
-                    tex = regExCache.Replace(tex, "($1\vec)")
-                End If
+                If InStr(tex, "\bar") > 0 Then tex = rxBar.Replace(tex, "($1\bar)")
+                If InStr(tex, "\hat") > 0 Then tex = rxHat.Replace(tex, "($1\hat)")
+                If InStr(tex, "\vec") > 0 Then tex = rxVec.Replace(tex, "($1\vec)")
 
                 If tex = prevTex Then
                     ' Fallback: ubah kurung kurawal terdalam yang tersisa agar struktur luar (mis. \frac) bisa diproses di pass berikutnya
                     If InStr(tex, "{") > 0 Then
-                        regExCache.Pattern = "\{([^{}]*)\}"
-                        tex = regExCache.Replace(tex, "($1)")
+                        tex = rxBraces.Replace(tex, "($1)")
                     End If
                     If tex = prevTex Then Exit For
                 End If
             Next pass
         End If
         
-        ' 6. Direct math symbol replacement
-        regExCache.Pattern = "\\[a-zA-Z]+"
+        ' 6. Direct math symbol replacement (single-pass array + Join$, O(N))
         Dim matches As Object
-        Dim i As Long
-        Dim cmd As String
-        
-        Set matches = regExCache.Execute(tex)
-        For i = matches.Count - 1 To 0 Step -1
-            cmd = matches(i).Value
-            If mathDictCache.exists(cmd) Then
-                tex = Left$(tex, matches(i).FirstIndex) & _
-                      mathDictCache(cmd) & _
-                      Mid$(tex, matches(i).FirstIndex + matches(i).Length + 1)
+        Set matches = rxLatexCmd.Execute(tex)
+        If matches.Count > 0 Then
+            Dim parts() As String
+            ReDim parts(0 To matches.Count * 2)
+            Dim partIdx As Long
+            Dim lastPos As Long
+            Dim m As Object
+            Dim cmd As String
+            Dim mStart As Long
+
+            partIdx = 0
+            lastPos = 1
+            For Each m In matches
+                mStart = m.FirstIndex + 1
+                cmd = m.Value
+                If mathDictCache.exists(cmd) Then
+                    If mStart > lastPos Then
+                        parts(partIdx) = Mid$(tex, lastPos, mStart - lastPos)
+                        partIdx = partIdx + 1
+                    End If
+                    parts(partIdx) = mathDictCache(cmd)
+                    partIdx = partIdx + 1
+                    lastPos = mStart + m.Length
+                End If
+            Next m
+            If partIdx > 0 Then
+                If lastPos <= Len(tex) Then
+                    parts(partIdx) = Mid$(tex, lastPos)
+                    partIdx = partIdx + 1
+                End If
+                ReDim Preserve parts(0 To partIdx - 1)
+                tex = Join$(parts, vbNullString)
             End If
-        Next i
+        End If
     End If
     
     ' 7. Sisa kurung kurawal grouping diubah ke kurung biasa
@@ -852,11 +945,18 @@ Sub NomoriPersamaanTepiKanan()
 
     CatatMacroTerakhir "NomoriPersamaanTepiKanan"
 
+    Dim ownUndo As Boolean
+    Dim fastStarted As Boolean
+    ownUndo = BeginUndoGroup("Nomori Persamaan")
+    BeginFastMode False, "Menomori persamaan..."
+    fastStarted = True
+    On Error GoTo CleanUpNumEq
+
     Dim eq As OMath
     Set eq = Selection.OMaths(1)
     
     ' Pastikan Display mode
-    eq.Type = wdOMathDisplay
+    If eq.Type <> wdOMathDisplay Then eq.Type = wdOMathDisplay
     
     Dim doc As Document
     Set doc = ActiveDocument
@@ -897,7 +997,251 @@ Sub NomoriPersamaanTepiKanan()
     End If
     
     eq.BuildUp
-    If Not isRepeatExecution And Not isSilentExecution Then
+
+CleanUpNumEq:
+    Dim hadErr As Boolean
+    hadErr = (Err.Number <> 0)
+    On Error Resume Next
+    If fastStarted Then EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If Not hadErr And Not isRepeatExecution And Not isSilentExecution Then
         MsgBox "Penomoran persamaan di tepi kanan baris berhasil dipasang.", vbInformation, "Nomor Persamaan"
+    End If
+End Sub
+
+' ==============================================================================
+' 4. ALIGN MULTI-LINE EQUATIONS AT '=' (OMathEqArray)
+' ==============================================================================
+Sub SejajarkanTandaSamaDenganEquation()
+    If Documents.Count = 0 Then Exit Sub
+
+    Dim eqParas As New Collection
+    Dim p As Paragraph
+    For Each p In Selection.Paragraphs
+        If p.Range.OMaths.Count > 0 Then
+            eqParas.Add p
+        End If
+    Next p
+
+    If eqParas.Count < 2 Then
+        If Not isSilentExecution Then
+            MsgBox "Pilih/blok minimal 2 baris equation untuk disejajarkan tanda '='-nya.", vbExclamation, "Sejajarkan '=' Equation"
+        End If
+        Exit Sub
+    End If
+
+    CatatMacroTerakhir "SejajarkanTandaSamaDenganEquation"
+
+    Dim doc As Document
+    Set doc = ActiveDocument
+
+    Dim firstPara As Paragraph
+    Dim lastPara As Paragraph
+    Set firstPara = eqParas(1)
+    Set lastPara = eqParas(eqParas.Count)
+
+    Dim wasNormalText As Boolean
+    wasNormalText = False
+    On Error Resume Next
+    wasNormalText = (StrComp(firstPara.Range.OMaths(1).Range.Font.Name, "Times New Roman", vbTextCompare) = 0)
+    On Error GoTo 0
+
+    Dim headingLvl As Long
+    headingLvl = 0
+    On Error Resume Next
+    Dim curP As Paragraph
+    Set curP = firstPara.Previous
+    Do While Not curP Is Nothing
+        If curP.OutlineLevel >= wdOutlineLevel1 And curP.OutlineLevel <= wdOutlineLevel9 Then
+            headingLvl = curP.OutlineLevel
+            Exit Do
+        End If
+        Set curP = curP.Previous
+    Loop
+    On Error GoTo 0
+
+    Dim indentPt As Single
+    If headingLvl >= wdOutlineLevel4 Then
+        indentPt = CentimetersToPoints(1.25)
+    Else
+        indentPt = CentimetersToPoints(1)
+    End If
+
+    Dim ownUndo As Boolean
+    Dim fastStarted As Boolean
+    ownUndo = BeginUndoGroup("Sejajarkan '=' Equation")
+    BeginFastMode True, "Menyejajarkan tanda '=' persamaan..."
+    fastStarted = True
+    On Error GoTo CleanUpAlignEq
+
+    Dim lhsArr() As String
+    Dim rhsArr() As String
+    ReDim lhsArr(0 To eqParas.Count - 1)
+    ReDim rhsArr(0 To eqParas.Count - 1)
+    Dim idx As Long
+    For idx = 1 To eqParas.Count
+        Dim curPara As Paragraph
+        Set curPara = eqParas(idx)
+        Dim om As OMath
+        Set om = curPara.Range.OMaths(1)
+        RemoveTnrEquationSpaces om, doc
+        On Error Resume Next
+        If wasNormalText Then
+            om.ConvertToMathText
+            Err.Clear
+        End If
+        om.Linearize
+        Err.Clear
+        On Error GoTo CleanUpAlignEq
+        Dim linTxt As String
+        linTxt = Trim$(Replace(Replace(om.Range.Text, vbCr, ""), vbLf, ""))
+        SplitEquationAtFirstEquals linTxt, lhsArr(idx - 1), rhsArr(idx - 1)
+    Next idx
+
+    Dim spanEnd As Long
+    spanEnd = lastPara.Range.End
+    If spanEnd > firstPara.Range.Start Then spanEnd = spanEnd - 1
+
+    Dim targetRng As Range
+    Set targetRng = doc.Range(firstPara.Range.Start, spanEnd)
+    targetRng.Text = ""
+
+    Dim eqTbl As Table
+    Set eqTbl = doc.Tables.Add(targetRng, eqParas.Count, 2, wdWord9TableBehavior, wdAutoFitContent)
+    On Error Resume Next
+    eqTbl.Borders.Enable = False
+    eqTbl.Rows.AllowBreakAcrossPages = False
+    eqTbl.Rows.LeftIndent = indentPt
+    eqTbl.TopPadding = 1
+    eqTbl.BottomPadding = 2
+    eqTbl.LeftPadding = 0
+    eqTbl.RightPadding = 4
+    With eqTbl.Range.ParagraphFormat
+        .SpaceBefore = 0
+        .SpaceAfter = 0
+        .LineSpacingRule = wdLineSpaceSingle
+        .LeftIndent = 0
+        .FirstLineIndent = 0
+        .Alignment = wdAlignParagraphLeft
+    End With
+    eqTbl.Range.Cells.VerticalAlignment = wdCellAlignVerticalCenter
+    On Error GoTo CleanUpAlignEq
+
+    For idx = 1 To eqParas.Count
+        InsertEquationInCell doc, eqTbl.Cell(idx, 1), lhsArr(idx - 1), wasNormalText
+        InsertEquationInCell doc, eqTbl.Cell(idx, 2), rhsArr(idx - 1), wasNormalText
+    Next idx
+
+    On Error Resume Next
+    eqTbl.AllowAutoFit = True
+    eqTbl.AutoFitBehavior wdAutoFitContent
+
+    Dim selCellRng As Range
+    Set selCellRng = eqTbl.Cell(1, 1).Range
+    selCellRng.Collapse wdCollapseStart
+    selCellRng.Select
+    On Error GoTo CleanUpAlignEq
+
+CleanUpAlignEq:
+    Dim errNum As Long
+    Dim errDesc As String
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    If fastStarted Then EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If errNum <> 0 And Not isSilentExecution Then
+        MsgBox "Gagal menyejajarkan tanda '=' equation: " & errDesc, vbExclamation, "Sejajarkan '=' Equation"
+    End If
+End Sub
+
+Private Sub InsertEquationInCell(ByVal doc As Document, ByVal targetCell As Cell, ByVal linearText As String, ByVal applyTnr As Boolean)
+    If Len(linearText) = 0 Then Exit Sub
+
+    Dim cRng As Range
+    Set cRng = targetCell.Range
+    cRng.Collapse wdCollapseStart
+    cRng.Text = linearText
+
+    On Error Resume Next
+    Dim oRng As Range
+    Set oRng = cRng.OMaths.Add(cRng)
+    If Err.Number = 0 And Not oRng Is Nothing Then
+        If oRng.OMaths.Count > 0 Then
+            Dim om As OMath
+            Set om = oRng.OMaths(1)
+            om.BuildUp
+            Err.Clear
+            om.Type = wdOMathInline
+            Err.Clear
+            If applyTnr Then ApplyEquationFont om, doc, "T"
+        End If
+    End If
+    Err.Clear
+    On Error GoTo 0
+End Sub
+
+Private Function HasOddQuotes(ByVal s As String) As Boolean
+    HasOddQuotes = (((Len(s) - Len(Replace(s, """", ""))) Mod 2) = 1)
+End Function
+
+Private Sub SplitEquationAtFirstEquals(ByVal linearEq As String, ByRef outLhs As String, ByRef outRhs As String)
+    Dim n As Long
+    n = Len(linearEq)
+    If n = 0 Then
+        outLhs = ""
+        outRhs = ""
+        Exit Sub
+    End If
+
+    Dim i As Long
+    Dim ch As String
+    Dim depth As Long
+    Dim inQuotes As Boolean
+    Dim topEqPos As Long
+    Dim anyEqPos As Long
+    Dim approxPos As Long
+    depth = 0
+    inQuotes = False
+    topEqPos = 0
+    anyEqPos = 0
+    approxPos = 0
+
+    For i = 1 To n
+        ch = Mid$(linearEq, i, 1)
+        If ch = """" Then
+            inQuotes = Not inQuotes
+        ElseIf ch = "=" Then
+            If anyEqPos = 0 Then anyEqPos = i
+            If Not inQuotes And depth = 0 And topEqPos = 0 Then
+                topEqPos = i
+                Exit For
+            End If
+        ElseIf Not inQuotes Then
+            If ch = "(" Or ch = "[" Or ch = "{" Then
+                depth = depth + 1
+            ElseIf ch = ")" Or ch = "]" Or ch = "}" Then
+                If depth > 0 Then depth = depth - 1
+            ElseIf ch = ChrW(&H2248) Or ch = ChrW(&H2264) Or ch = ChrW(&H2265) Then
+                If depth = 0 And approxPos = 0 Then approxPos = i
+            End If
+        End If
+    Next i
+
+    Dim targetPos As Long
+    targetPos = topEqPos
+    If targetPos = 0 Then targetPos = anyEqPos
+    If targetPos = 0 Then targetPos = approxPos
+
+    If targetPos > 0 Then
+        outLhs = Trim$(Left$(linearEq, targetPos - 1))
+        outRhs = Trim$(Mid$(linearEq, targetPos))
+        If HasOddQuotes(outLhs) Then outLhs = outLhs & """"
+        If HasOddQuotes(outRhs) Then outRhs = """" & outRhs
+    Else
+        outLhs = ""
+        outRhs = linearEq
     End If
 End Sub

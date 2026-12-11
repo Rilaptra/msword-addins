@@ -16,6 +16,9 @@ Private Const LICENSE_SALT As String = "ERZYSH_SECURE_SALT_9981"
 
 Private m_CachedHWID As String
 Private m_CachedTier As String
+Private m_IsPremiumCached As Boolean
+Private m_IsOwnerCached As Boolean
+Private m_IsOwnerChecked As Boolean
 Private m_SecurityInitialized As Boolean
 
 Public Sub InitSecurityContext()
@@ -28,7 +31,7 @@ Public Sub InitSecurityContext()
         m_CachedTier = "OWNER"
     Else
         Dim savedKey As String
-        savedKey = GetSetting("ErzyshVBA", "Security", "LicenseKey", "")
+        savedKey = GetSettingCached("Security", "LicenseKey", "")
         If savedKey = OWNER_MASTER_KEY Or ValidateLicenseKey(hwid, savedKey) Then
             m_CachedTier = "PRO"
         Else
@@ -36,6 +39,7 @@ Public Sub InitSecurityContext()
         End If
     End If
     
+    m_IsPremiumCached = (m_CachedTier = "OWNER" Or m_CachedTier = "PRO")
     m_SecurityInitialized = True
 End Sub
 
@@ -45,9 +49,8 @@ Public Function GetLicenseTier() As String
 End Function
 
 Public Function IsPremiumActive() As Boolean
-    Dim tier As String
-    tier = GetLicenseTier()
-    IsPremiumActive = (tier = "OWNER" Or tier = "PRO")
+    If Not m_SecurityInitialized Then InitSecurityContext
+    IsPremiumActive = m_IsPremiumCached
 End Function
 
 Public Function CheckFeatureAccess(ByVal featureName As String) As Boolean
@@ -73,43 +76,83 @@ Public Function CheckFeatureAccess(ByVal featureName As String) As Boolean
 End Function
 
 Public Function IsOwnerEnvironment() As Boolean
+    If m_IsOwnerChecked Then
+        IsOwnerEnvironment = m_IsOwnerCached
+        Exit Function
+    End If
+
     On Error Resume Next
-    Dim wsh As Object
-    Set wsh = CreateObject("WScript.Shell")
+    Dim isOwner As Boolean
+    isOwner = False
     
-    ' 1. Check Computer Name
+    ' 1. Check Computer Name (instant, no COM/shell)
     Dim compName As String
     compName = UCase$(Trim$(Environ$("COMPUTERNAME")))
     If compName = OWNER_COMPUTER_NAME Then
-        IsOwnerEnvironment = True
-        Exit Function
+        isOwner = True
+        GoTo CacheOwnerResult
     End If
     
     ' 2. Check MachineGuid from Registry
+    Dim wsh As Object
+    Set wsh = CreateObject("WScript.Shell")
     Dim regGuid As String
     regGuid = wsh.RegRead("HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid")
     If LCase$(Trim$(regGuid)) = LCase$(OWNER_MACHINE_GUID) Then
-        IsOwnerEnvironment = True
-        Exit Function
+        isOwner = True
+        GoTo CacheOwnerResult
     End If
     
-    ' 3. Check Git configuration if available
-    Dim gitName As String
-    gitName = wsh.Exec("git config user.name").StdOut.ReadAll()
-    If InStr(1, gitName, OWNER_GIT_USER, vbTextCompare) > 0 Then
-        IsOwnerEnvironment = True
-        Exit Function
+    ' 3. Check Git config file directly without spawning git.exe shell process
+    If HasOwnerInGitConfig() Then
+        isOwner = True
+        GoTo CacheOwnerResult
     End If
     
-    ' 4. Check if Master Key is saved in registry
+    ' 4. Check if Master Key is saved in cached settings
     Dim savedKey As String
-    savedKey = GetSetting("ErzyshVBA", "Security", "LicenseKey", "")
+    savedKey = GetSettingCached("Security", "LicenseKey", "")
     If savedKey = OWNER_MASTER_KEY Then
-        IsOwnerEnvironment = True
-        Exit Function
+        isOwner = True
     End If
-    
-    IsOwnerEnvironment = False
+
+CacheOwnerResult:
+    m_IsOwnerCached = isOwner
+    m_IsOwnerChecked = True
+    IsOwnerEnvironment = isOwner
+End Function
+
+Private Function HasOwnerInGitConfig() As Boolean
+    On Error Resume Next
+    Dim gitCfgPath As String
+    gitCfgPath = Environ$("USERPROFILE") & "\.gitconfig"
+    If Len(Dir$(gitCfgPath)) = 0 Then
+        Dim homeDir As String
+        homeDir = Environ$("HOME")
+        If Len(homeDir) > 0 Then
+            gitCfgPath = homeDir & "\.gitconfig"
+        End If
+    End If
+    If Len(Dir$(gitCfgPath)) = 0 Then Exit Function
+
+    Dim fNum As Integer
+    Dim lineStr As String
+    Dim inUserSection As Boolean
+    fNum = FreeFile
+    Open gitCfgPath For Input As #fNum
+    Do While Not EOF(fNum)
+        Line Input #fNum, lineStr
+        lineStr = Trim$(lineStr)
+        If Left$(lineStr, 1) = "[" Then
+            inUserSection = (LCase$(lineStr) = "[user]")
+        ElseIf inUserSection Then
+            If InStr(1, lineStr, "name", vbTextCompare) = 1 And InStr(1, lineStr, OWNER_GIT_USER, vbTextCompare) > 0 Then
+                HasOwnerInGitConfig = True
+                Exit Do
+            End If
+        End If
+    Loop
+    Close #fNum
 End Function
 
 Public Function GetLocalHWID() As String
@@ -235,8 +278,10 @@ Sub TampilkanStatusLisensi()
         If Len(Trim$(inputKey)) > 0 Then
             inputKey = Trim$(inputKey)
             If inputKey = OWNER_MASTER_KEY Or ValidateLicenseKey(hwid, inputKey) Then
-                SaveSetting "ErzyshVBA", "Security", "LicenseKey", inputKey
+                SaveSettingCached "Security", "LicenseKey", inputKey
                 m_SecurityInitialized = False
+                m_IsOwnerChecked = False
+                m_IsPremiumCached = False
                 InitSecurityContext
                 MsgBox "Selamat! Lisensi PRO berhasil diaktifkan untuk perangkat ini.", vbInformation, "Aktivasi Sukses"
             Else

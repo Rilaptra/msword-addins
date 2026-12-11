@@ -19,6 +19,12 @@ $ribbonXmlPath = [System.IO.Path]::GetFullPath((Join-Path $rootDir "src\ribbon\c
 $distDir = [System.IO.Path]::GetFullPath((Join-Path $rootDir "dist"))
 $distDotm = [System.IO.Path]::GetFullPath((Join-Path $distDir "ErzyshVBATools.dotm"))
 
+$regSysPath = "HKCU:\Software\VB and VBA Program Settings\ErzyshVBA\System"
+if (-not (Test-Path $regSysPath)) {
+    New-Item -Path $regSysPath -Force | Out-Null
+}
+Set-ItemProperty -Path $regSysPath -Name "RepoPath" -Value $rootDir
+
 Write-Host "=====================================================" -ForegroundColor Cyan
 Write-Host "       ERZYSH VBA TOOLS - BUILD PIPELINE            " -ForegroundColor Cyan
 Write-Host "=====================================================" -ForegroundColor Cyan
@@ -40,20 +46,36 @@ if (-not (Test-Path $distDir)) {
     New-Item -ItemType Directory -Path $distDir -Force | Out-Null
 }
 
-# Remove existing build artifact if present
+# Check if existing build artifact is locked before removing
 if (Test-Path $distDotm) {
+    try {
+        $lockStream = [System.IO.File]::Open($distDotm, [System.IO.FileMode]::Open, [System.IO.FileAccess]::ReadWrite, [System.IO.FileShare]::None)
+        $lockStream.Close()
+        $lockStream.Dispose()
+    }
+    catch {
+        Write-Error "Target artifact '$distDotm' is locked by another process (e.g., Microsoft Word). Close the file or Word and retry."
+        exit 1
+    }
     Remove-Item -Path $distDotm -Force
 }
 
 $startTime = [System.DateTime]::Now
 
-Write-Host "`n[STEP 1/3] Compiling VBA modules via Microsoft Word COM..." -ForegroundColor Yellow
-
-$word = New-Object -ComObject Word.Application
-$word.Visible = $false
-$word.DisplayAlerts = 0 # wdAlertsNone
+$word = $null
+$doc = $null
+$docVerify = $null
 
 try {
+    Write-Host "`n[STEP 1/3] Compiling VBA modules via Microsoft Word COM..." -ForegroundColor Yellow
+
+    $word = New-Object -ComObject Word.Application
+    $word.Visible = $false
+    $word.DisplayAlerts = 0 # wdAlertsNone
+    $word.ScreenUpdating = $false
+    $word.Options.CheckSpellingAsYouType = $false
+    $word.Options.CheckGrammarAsYouType = $false
+
     # Unload any already-loaded Erzysh add-in in this COM session so BakeHotkeysForBuild runs on the new template
     foreach ($ai in @($word.AddIns)) {
         if ($ai.Name -like "*Erzysh*") { $ai.Installed = $false }
@@ -67,7 +89,7 @@ try {
     # 2. Import all .bas files from src/vba/
     $basFiles = Get-ChildItem -Path $srcVbaDir -Filter "*.bas" | Sort-Object Name
     Write-Host "Found $($basFiles.Count) VBA modules to import:"
-    
+
     foreach ($file in $basFiles) {
         Write-Host "  -> Importing: $($file.Name)" -ForegroundColor DarkGray
         $doc.VBProject.VBComponents.Import($file.FullName) | Out-Null
@@ -77,90 +99,114 @@ try {
     $word.Run("modHotkeys.BakeHotkeysForBuild") | Out-Null
     $doc.Saved = $false
     $doc.Save()
-    $doc.Close()
+    $doc.Close(0)
+    [System.Runtime.Interopservices.Marshal]::ReleaseComObject($doc) | Out-Null
+    $doc = $null
     Write-Host "[OK] All VBA modules successfully imported and compiled." -ForegroundColor Green
-}
-catch {
-    Write-Error "Error compiling VBA in Word COM: $_"
-    exit 1
-}
-finally {
-    $word.Quit()
-    [System.Runtime.Interopservices.Marshal]::ReleaseComObject($word) | Out-Null
-    [System.GC]::Collect()
-    [System.GC]::WaitForPendingFinalizers()
-}
 
-Write-Host "`n[STEP 2/3] Injecting Fluent Ribbon XML (customUI14.xml)..." -ForegroundColor Yellow
+    Write-Host "`n[STEP 2/3] Injecting Fluent Ribbon XML (customUI14.xml)..." -ForegroundColor Yellow
 
-$ribbonXmlContent = [System.IO.File]::ReadAllText($ribbonXmlPath, [System.Text.Encoding]::UTF8)
+    $ribbonXmlContent = [System.IO.File]::ReadAllText($ribbonXmlPath, [System.Text.Encoding]::UTF8)
 
-$zip = [System.IO.Compression.ZipFile]::Open($distDotm, [System.IO.Compression.ZipArchiveMode]::Update)
-try {
-    # 1. Add/Update customUI/customUI14.xml
-    $entry = $zip.GetEntry("customUI/customUI14.xml")
-    if ($entry) { $entry.Delete() }
-    $entry = $zip.CreateEntry("customUI/customUI14.xml", [System.IO.Compression.CompressionLevel]::Optimal)
-    $writer = New-Object System.IO.StreamWriter($entry.Open(), [System.Text.Encoding]::UTF8)
-    $writer.Write($ribbonXmlContent)
-    $writer.Close()
-
-    # 2. Update _rels/.rels to link customUI
-    $relsEntry = $zip.GetEntry("_rels/.rels")
-    if ($relsEntry) {
-        $reader = New-Object System.IO.StreamReader($relsEntry.Open(), [System.Text.Encoding]::UTF8)
-        $relsContent = $reader.ReadToEnd()
-        $reader.Close()
-
-        if ($relsContent -notmatch "customUI/customUI14.xml") {
-            $newRel = '<Relationship Id="rIdCustomUI" Type="http://schemas.microsoft.com/office/2007/relationships/ui/extensibility" Target="customUI/customUI14.xml"/>'
-            $relsContent = $relsContent -replace '</Relationships>', "$newRel</Relationships>"
-
-            $relsEntry.Delete()
-            $newRelsEntry = $zip.CreateEntry("_rels/.rels", [System.IO.Compression.CompressionLevel]::Optimal)
-            $writer = New-Object System.IO.StreamWriter($newRelsEntry.Open(), [System.Text.Encoding]::UTF8)
-            $writer.Write($relsContent)
-            $writer.Close()
+    $zip = [System.IO.Compression.ZipFile]::Open($distDotm, [System.IO.Compression.ZipArchiveMode]::Update)
+    try {
+        # 1. Add/Update customUI/customUI14.xml
+        $entry = $zip.GetEntry("customUI/customUI14.xml")
+        if ($entry) { $entry.Delete() }
+        $entry = $zip.CreateEntry("customUI/customUI14.xml", [System.IO.Compression.CompressionLevel]::Optimal)
+        $writer = New-Object System.IO.StreamWriter($entry.Open(), [System.Text.Encoding]::UTF8)
+        try {
+            $writer.Write($ribbonXmlContent)
         }
+        finally {
+            $writer.Dispose()
+        }
+
+        # 2. Update _rels/.rels to link customUI
+        $relsEntry = $zip.GetEntry("_rels/.rels")
+        if ($relsEntry) {
+            $reader = New-Object System.IO.StreamReader($relsEntry.Open(), [System.Text.Encoding]::UTF8)
+            try {
+                $relsContent = $reader.ReadToEnd()
+            }
+            finally {
+                $reader.Dispose()
+            }
+
+            if ($relsContent -notmatch "customUI/customUI14.xml") {
+                $newRel = '<Relationship Id="rIdCustomUI" Type="http://schemas.microsoft.com/office/2007/relationships/ui/extensibility" Target="customUI/customUI14.xml"/>'
+                $relsContent = $relsContent -replace '</Relationships>', "$newRel</Relationships>"
+
+                $relsEntry.Delete()
+                $newRelsEntry = $zip.CreateEntry("_rels/.rels", [System.IO.Compression.CompressionLevel]::Optimal)
+                $relsWriter = New-Object System.IO.StreamWriter($newRelsEntry.Open(), [System.Text.Encoding]::UTF8)
+                try {
+                    $relsWriter.Write($relsContent)
+                }
+                finally {
+                    $relsWriter.Dispose()
+                }
+            }
+        }
+        Write-Host "[OK] Fluent Ribbon XML injected successfully into OpenXML package." -ForegroundColor Green
     }
-    Write-Host "[OK] Fluent Ribbon XML injected successfully into OpenXML package." -ForegroundColor Green
-}
-catch {
-    Write-Error "Failed injecting ribbon XML: $_"
-    throw
-}
-finally {
-    $zip.Dispose()
-}
+    finally {
+        $zip.Dispose()
+    }
 
-Write-Host "`n[STEP 3/3] Verifying build integrity..." -ForegroundColor Yellow
+    Write-Host "`n[STEP 3/3] Verifying build integrity..." -ForegroundColor Yellow
 
-$wordVerify = New-Object -ComObject Word.Application
-$wordVerify.Visible = $false
-$wordVerify.DisplayAlerts = 0
-
-try {
-    $docVerify = $wordVerify.Documents.Open($distDotm, $false, $true) # ReadOnly
+    # Reuse the same headless $word COM instance (saves a full Word cold-start)
+    $docVerify = $word.Documents.Open($distDotm, $false, $true) # ReadOnly
     $componentCount = $docVerify.VBProject.VBComponents.Count
-    $wordVerify.CustomizationContext = $docVerify
-    $kbCount = $wordVerify.KeyBindings.Count
+    $word.CustomizationContext = $docVerify
+    $kbCount = $word.KeyBindings.Count
     if ($kbCount -lt 11) {
         throw "Expected at least 11 baked KeyBindings in .dotm, found $kbCount"
     }
+    foreach ($kb in $word.KeyBindings) {
+        if ($kb.KeyString -eq "Ctrl+Shift+C" -or $kb.KeyString -eq "Ctrl+Shift+V") {
+            throw "Reserved shortcut $($kb.KeyString) must not be overridden by add-in!"
+        }
+    }
     $docVerify.Close(0)
+    [System.Runtime.Interopservices.Marshal]::ReleaseComObject($docVerify) | Out-Null
+    $docVerify = $null
+
     Write-Host "[OK] Verification passed: Word successfully opened the .dotm template." -ForegroundColor Green
     Write-Host "  -> Total VBComponents loaded: $componentCount" -ForegroundColor Green
     Write-Host "  -> Total KeyBindings baked: $kbCount" -ForegroundColor Green
 }
 catch {
-    Write-Error "Verification failed: Word could not open the built .dotm: $_"
+    Write-Error "Build pipeline failed: $_"
     exit 1
 }
 finally {
-    $wordVerify.Quit()
-    [System.Runtime.Interopservices.Marshal]::ReleaseComObject($wordVerify) | Out-Null
+    if ($docVerify -ne $null) {
+        try { $docVerify.Close(0) } catch {}
+        [System.Runtime.Interopservices.Marshal]::ReleaseComObject($docVerify) | Out-Null
+        $docVerify = $null
+    }
+    if ($doc -ne $null) {
+        try { $doc.Close(0) } catch {}
+        [System.Runtime.Interopservices.Marshal]::ReleaseComObject($doc) | Out-Null
+        $doc = $null
+    }
+    if ($word -ne $null) {
+        try { $word.Quit(0) } catch {}
+        [System.Runtime.Interopservices.Marshal]::ReleaseComObject($word) | Out-Null
+        $word = $null
+    }
     [System.GC]::Collect()
     [System.GC]::WaitForPendingFinalizers()
+}
+
+# Prevent Word Fast-Boot cache from skipping Normal.dotm after headless COM runs
+$bootKey = "HKCU:\Software\Microsoft\Office\16.0\Word\Boot"
+if (Test-Path $bootKey) {
+    Set-ItemProperty -Path $bootKey -Name "NormalGlobalDotDefault" -Value 0 -Type DWord -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path $bootKey -Name "NormalGlobalDotTime" -ErrorAction SilentlyContinue
+    Remove-ItemProperty -Path $bootKey -Name "NormalGlobalDotLength" -ErrorAction SilentlyContinue
 }
 
 $elapsedSec = [Math]::Round(([System.DateTime]::Now - $startTime).TotalSeconds, 2)

@@ -43,10 +43,20 @@
               <button id="btnTableZebra" label="Zebra Shading" imageMso="TableStyleClear" onAction="OnRibbonButtonClick" screentip="Selang-seling Warna Baris" supertip="Menerapkan warna bayangan selang-seling abu-abu lembut untuk memudahkan membaca data baris panjang."/>
               <menuSeparator id="sepTablePreset"/>
               <button id="btnTableHeaderColor" label="Ganti Warna Header..." imageMso="ShadingColorPicker" onAction="OnRibbonButtonClick" screentip="Ganti Warna Header Tabel" supertip="Pilih preset warna header tabel (Navy, Biru Muda, Abu, Hijau, Marun, Emas BJ 41) atau ketik kode HEX kustom."/>
-              <button id="btnTableSavePreset" label="Simpan / Copy Style Tabel..." imageMso="Copy" onAction="OnRibbonButtonClick" screentip="Simpan / Copy Style Tabel" supertip="Salin style tabel saat ini ke salah satu dari 5 slot preset agar mudah diterapkan ke tabel lain (Ctrl+Shift+R / Ctrl+Shift+B)."/>
-              <button id="btnTableApplyPreset" label="Terapkan Preset / Reset BJ 41..." imageMso="FormatPainter" onAction="OnRibbonButtonClick" screentip="Terapkan Preset / Reset BJ 41" supertip="Terapkan salah satu preset style tabel yang tersimpan atau reset kembali ke Default BJ 41 Emas."/>
+              <button id="btnTableSavePreset" label="Simpan / Copy Style, Lebar &amp;&amp; Merge..." imageMso="Copy" onAction="OnRibbonButtonClick" screentip="Simpan / Copy Blueprint Tabel" supertip="Salin lengkap style, warna, border, lebar kolom, tinggi baris, alignment kolom, dan struktur merge tabel saat ini ke salah satu dari 5 slot preset."/>
+              <button id="btnTableApplyPreset" label="Terapkan Preset (Style/Lebar/Merge)..." imageMso="FormatPainter" onAction="OnRibbonButtonClick" screentip="Terapkan Preset / Reset BJ 41" supertip="Terapkan preset style, lebar kolom, dan struktur merge (header atau penuh) ke tabel lain, atau reset ke Default BJ 41."/>
+              <button id="btnTableClonePreset" label="Sisip Tabel Baru dari Preset..." imageMso="TableInsert" onAction="OnRibbonButtonClick" screentip="Clone Tabel Baru dari Preset" supertip="Sisipkan tabel baru kosong di posisi kursor dengan bentuk, lebar kolom, merge header, warna, dan border persis sama dengan preset."/>
             </menu>
           </splitButton>
+          <menu id="menuTableTools" label="Alat Tabel" imageMso="TableDesign" size="large" screentip="Alat Rekayasa Tabel" supertip="Kumpulan alat cepat: atur lebar kolom proporsional, alignment angka otomatis, penomoran urut, sortir tabel, dan pembersihan.">
+            <button id="btnTableSmartWidth" label="Atur Lebar Kolom Pintar..." imageMso="TableColumnSelect" onAction="OnRibbonButtonClick" screentip="Distribusi Lebar Kolom Pintar" supertip="Atur lebar kolom secara proporsional otomatis, sama rata 100% margin, atau berdasarkan rasio/cm manual (misal 1:4:2:2)."/>
+            <button id="btnTableSmartAlign" label="Rapikan Alignment Angka &amp;&amp; Teks..." imageMso="AlignRight" onAction="OnRibbonButtonClick" screentip="Alignment Angka &amp;&amp; Teks Otomatis" supertip="Otomatis ratakan angka/satuan teknik ke kanan atau tengah, kolom 'No' ke tengah, dan teks ke kiri."/>
+            <button id="btnTableAutoNumber" label="Nomor Urut Otomatis (Kolom 1)..." imageMso="NumberingGalleryWord" onAction="OnRibbonButtonClick" screentip="Isi Nomor Urut Kolom 1" supertip="Isi atau perbarui nomor urut 1, 2, 3... di kolom pertama setelah baris header (melewati baris sub-judul merge)."/>
+            <button id="btnTableSort" label="Urutkan Baris Tabel..." imageMso="SortUp" onAction="OnRibbonButtonClick" screentip="Sortir Baris Tabel Cepat" supertip="Urutkan baris data tabel berdasarkan kolom pilihan (A-Z/Naik atau Z-A/Turun) dengan deteksi angka otomatis."/>
+            <button id="btnTableCleanup" label="Bersihkan &amp;&amp; Utilitas Tabel..." imageMso="Eraser" onAction="OnRibbonButtonClick" screentip="Pembersihan &amp;&amp; Padding Tabel" supertip="Hapus baris kosong, atur preset padding (rapat/normal/lega), bersihkan spasi/Enter ganda, atau unmerge sel."/>
+            <menuSeparator id="sepTableSpasi"/>
+            <button id="btnTableSpasi10" label="Spasi 1.0 (Rapat)" imageMso="LineSpacing" onAction="OnRibbonButtonClick" screentip="Atur Spasi 1.0 Tabel" supertip="Atur spasi baris seluruh sel tabel menjadi 1.0 (single spacing) untuk tabel data padat."/>
+          </menu>
           <button id="btnTableSpasi15" label="Spasi 1.5" imageMso="LineSpacing" size="normal" onAction="OnRibbonButtonClick" screentip="Atur Spasi 1.5 Tabel" supertip="Atur spasi baris seluruh sel tabel menjadi 1.5 baris (0pt space before/after) secara rapi."/>
           <button id="btnTableAntiSplit" label="Kunci Baris" imageMso="Lock" size="normal" onAction="OnRibbonButtonClick" screentip="Cegah Baris Terpotong" supertip="Mencegah baris tabel terpotong di tengah halaman dan mengulang baris judul di halaman berikutnya."/>
           <button id="btnTableAutoFit" label="AutoFit Margin" imageMso="TableAutoFitWindow" size="normal" onAction="OnRibbonButtonClick" screentip="AutoFit ke Lebar Halaman" supertip="Menyesuaikan lebar tabel persis 100% mengikuti batas margin dokumen."/>
@@ -59,13 +69,14 @@
             <button id="btnEqFormat" label="Format&#13;Equation" imageMso="EquationInsertGallery" onAction="OnRibbonButtonClick" screentip="Format Equation (Ctrl+Shift+E)" supertip="Pilihan font Times New Roman (Normal Text) vs Cambria Math (Math Text), serta pilihan layout Inline atau Display."/>
             <menu id="menuEqMore">
               <button id="btnEqNumber" label="Nomor Persamaan Tepi Kanan" imageMso="AlignRight" onAction="OnRibbonButtonClick" screentip="Nomori Persamaan Tepi Kanan" supertip="Ubah posisi equation ke Display mode dan tambahkan nomor persamaan (Bab.Persamaan) di tepi kanan margin."/>
+              <button id="btnEqAlignEquals" label="Sejajarkan '=' Equation" imageMso="AlignLeft" onAction="OnRibbonButtonClick" screentip="Sejajarkan '=' Multi-Baris" supertip="Gabungkan beberapa baris equation terpilih menjadi blok perhitungan rapi dengan tanda '=' lurus vertikal (dan indent 1 / 1,25 cm sesuai heading)."/>
             </menu>
           </splitButton>
         </group>
 
         <!-- Group 5: Tata Letak -->
         <group id="grpTypography" label="Tata Letak" imageMso="IndentIncreaseWord">
-          <button id="btnIndentSmart" label="Indentasi&#13;1 cm" imageMso="IndentIncreaseWord" size="large" onAction="OnRibbonButtonClick" screentip="Format Indentasi Pintar (Ctrl+Shift+I)" supertip="Mendeteksi tipe paragraf secara cerdas: List/Poin = Hanging 1 cm, Equation = Rata Kiri 1 cm, Paragraf Biasa = First Line 1 cm."/>
+          <button id="btnIndentSmart" label="Indentasi&#13;1 cm" imageMso="IndentIncreaseWord" size="large" onAction="OnRibbonButtonClick" screentip="Format Indentasi Pintar (Ctrl+Shift+I)" supertip="Mendeteksi tipe paragraf &amp;&amp; level heading secara cerdas: List (Hanging), Rumus Tunggal (Tengah), Perhitungan Multi-baris/List (Kiri 1/1,25 cm), Blok Keterangan (Tab '=' lurus), dan Paragraf Biasa (First Line 1/1,25 cm)."/>
           <menu id="menuMargins" label="Atur Margin" imageMso="PageMarginsGallery" size="normal">
             <button id="btnMarginsSkripsi" label="Margin Skripsi (4-4-3-3)" imageMso="PageMarginsGallery" onAction="OnRibbonButtonClick" screentip="Margin Skripsi Standard A4" supertip="Atur batas halaman standard skripsi/karya ilmiah: Kiri 4cm, Atas 4cm, Kanan 3cm, Bawah 3cm."/>
             <button id="btnMargins3333" label="Margin Standard (3-3-3-3)" imageMso="PageSizeGallery" onAction="OnRibbonButtonClick" screentip="Margin Standard 3 cm" supertip="Atur margin A4 sama rata 3 cm di setiap sisi."/>
@@ -77,7 +88,7 @@
         <!-- Group 6: Caption & Nomor -->
         <group id="grpCaptions" label="Caption &amp;&amp; Nomor" imageMso="CaptionInsert">
           <splitButton id="splitCap" size="large">
-            <button id="btnCapGam" label="Cap Gambar" imageMso="PictureInsertFromFile" onAction="OnRibbonButtonClick" screentip="Sisip Caption Gambar (Ctrl+Shift+C)" supertip="Sisipkan 'Gambar [Bab].[Nomor] Judul' dengan penomoran otomatis."/>
+            <button id="btnCapGam" label="Cap Gambar" imageMso="PictureInsertFromFile" onAction="OnRibbonButtonClick" screentip="Sisip Caption Gambar (Ctrl+Shift+G)" supertip="Sisipkan 'Gambar [Bab].[Nomor] Judul' dengan penomoran otomatis."/>
             <menu id="menuCap">
               <button id="btnCapTab" label="Cap Tabel" imageMso="TableInsertGallery" onAction="OnRibbonButtonClick" screentip="Caption Tabel" supertip="Sisipkan 'Tabel [Bab].[Nomor] Judul'."/>
               <button id="btnCapEq" label="Cap Persamaan" imageMso="EquationInsertGallery" onAction="OnRibbonButtonClick" screentip="Caption Persamaan" supertip="Sisipkan '([Bab].[Nomor])'."/>
@@ -109,6 +120,7 @@
 
         <!-- Group 8: Sistem -->
         <group id="grpSystem" label="Sistem" imageMso="Info">
+          <button id="btnReloadWord" label="Reload&#13;Word" imageMso="Refresh" size="large" onAction="OnRibbonButtonClick" screentip="Restart &amp;&amp; Reload Word dengan Aman" supertip="Simpan dokumen aktif, tutup Word secara aman, pasang versi terbaru add-in, lalu buka kembali persis di halaman dan kursor sebelumnya."/>
           <button id="btnHotkeys" label="Setup Hotkey" imageMso="Properties" size="normal" onAction="OnRibbonButtonClick" screentip="Pasang Semua Hotkey" supertip="Pasang semua hotkey utama secara otomatis ke Normal.dotm."/>
           <button id="btnCheckUpdate" label="Cek Update" imageMso="Refresh" size="normal" onAction="OnRibbonButtonClick" screentip="Cek Update GitHub" supertip="Periksa dan pasang versi terbaru langsung dari repositori github.com/Rilaptra/msword-addins."/>
           <button id="btnLicenseInfo" label="Status Lisensi" imageMso="Info" size="normal" onAction="OnRibbonButtonClick" screentip="Status Lisensi &amp; HWID" supertip="Lihat status lisensi (Owner / Pro / Community) dan nomor HWID perangkat Anda."/>

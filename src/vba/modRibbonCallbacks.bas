@@ -7,6 +7,7 @@ Option Explicit
 ' ==============================================================================
 
 Public Sub OnRibbonButtonClick(control As Object)
+    If control Is Nothing Then Exit Sub
     On Error GoTo CatchRibbonErr
 
     Select Case control.Id
@@ -35,17 +36,25 @@ Public Sub OnRibbonButtonClick(control As Object)
         Case "btnTableBJ41": FormatTabelTeknik
         Case "btnTableAPA": FormatTabelAPA
         Case "btnTableSpasi15": SetSpasiTabel15
+        Case "btnTableSpasi10": SetSpasiTabel10
         Case "btnTableAntiSplit": KunciBarisTabel
         Case "btnTableAutoFit": AutoFitTabelLebarHalaman
         Case "btnTableZebra": TambahZebraShadingTabel
         Case "btnTableHeaderColor": UbahWarnaHeaderTabel
         Case "btnTableSavePreset": SimpanPresetTabel
         Case "btnTableApplyPreset": TerapkanPresetTabel
+        Case "btnTableClonePreset": SisipCloneTabelPreset
+        Case "btnTableSmartWidth": DistribusiKolomProporsional
+        Case "btnTableSmartAlign": RapikanAlignmentAngkaTabel
+        Case "btnTableAutoNumber": NomorOtomatisKolomTabel
+        Case "btnTableSort": SortirTabelCepat
+        Case "btnTableCleanup": BersihkanDanGabungSelTabel
         
         ' Group: Equations & LaTeX
         Case "btnEqLatex": ConvertLatexMarkdown
         Case "btnEqFormat": FormatEquationTNR
         Case "btnEqNumber": NomoriPersamaanTepiKanan
+        Case "btnEqAlignEquals": SejajarkanTandaSamaDenganEquation
         
         ' Group: Typography & Layout
         Case "btnIndentSmart": FormatIndentasiPintar
@@ -73,6 +82,7 @@ Public Sub OnRibbonButtonClick(control As Object)
         Case "btnAIApiKey": AICopilotAturApiKey
         
         ' Group: System & License
+        Case "btnReloadWord": ReloadWordAddin
         Case "btnCheckUpdate": CekUpdateGitHubManual
         Case "btnLicenseInfo": TampilkanStatusLisensi
         
@@ -82,5 +92,6 @@ Public Sub OnRibbonButtonClick(control As Object)
     Exit Sub
 
 CatchRibbonErr:
+    ResetFastModeState
     MsgBox "Terjadi kesalahan pada tombol Ribbon [" & control.Id & "]:" & vbCrLf & Err.Description, vbCritical, "Ribbon Error"
 End Sub

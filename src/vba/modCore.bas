@@ -17,6 +17,189 @@ Public isRepeatExecution As Boolean
 Public isSilentExecution As Boolean
 Public isBatchRepeatExecution As Boolean
 
+' Fast Mode & Settings Cache state
+Private mFastDepth As Long
+Private mSavedScreenUpdating As Boolean
+Private mSavedPagination As Boolean
+Private mSavedCheckSpelling As Boolean
+Private mSavedCheckGrammar As Boolean
+Private mPaginationSuspended As Boolean
+Private mLastStatusTime As Double
+Private mSettingsCache As Object
+Private mLoadedSections As Object
+
+' ==============================================================================
+' 0. SHARED PERFORMANCE CONTRACT (FAST MODE & SETTINGS CACHE)
+' ==============================================================================
+Public Sub BeginFastMode(Optional ByVal suspendPagination As Boolean = True, Optional ByVal statusText As String = "")
+    On Error Resume Next
+    If mFastDepth <= 0 Then
+        mFastDepth = 0
+        mSavedScreenUpdating = True
+        mSavedPagination = True
+        mSavedCheckSpelling = True
+        mSavedCheckGrammar = True
+
+        mSavedScreenUpdating = Application.ScreenUpdating
+        mSavedPagination = Options.Pagination
+        mSavedCheckSpelling = Options.CheckSpellingAsYouType
+        mSavedCheckGrammar = Options.CheckGrammarAsYouType
+
+        Application.ScreenUpdating = False
+        Options.CheckSpellingAsYouType = False
+        Options.CheckGrammarAsYouType = False
+
+        If suspendPagination Then
+            Options.Pagination = False
+            mPaginationSuspended = True
+        Else
+            mPaginationSuspended = False
+        End If
+    ElseIf suspendPagination And Not mPaginationSuspended Then
+        Options.Pagination = False
+        mPaginationSuspended = True
+    End If
+
+    mFastDepth = mFastDepth + 1
+    If Len(statusText) > 0 Then
+        UpdateFastStatus statusText, True
+    End If
+    On Error GoTo 0
+End Sub
+
+Public Sub EndFastMode()
+    On Error Resume Next
+    If mFastDepth <= 0 Then
+        mFastDepth = 0
+        Exit Sub
+    End If
+
+    mFastDepth = mFastDepth - 1
+    If mFastDepth = 0 Then
+        Options.CheckGrammarAsYouType = mSavedCheckGrammar
+        Options.CheckSpellingAsYouType = mSavedCheckSpelling
+        If mPaginationSuspended Then
+            Options.Pagination = mSavedPagination
+            mPaginationSuspended = False
+        End If
+        Application.StatusBar = ""
+        Application.ScreenUpdating = mSavedScreenUpdating
+        Application.ScreenRefresh
+    End If
+    On Error GoTo 0
+End Sub
+
+Public Sub ResetFastModeState()
+    On Error Resume Next
+    If mFastDepth > 0 Then
+        Options.CheckGrammarAsYouType = mSavedCheckGrammar
+        Options.CheckSpellingAsYouType = mSavedCheckSpelling
+        If mPaginationSuspended Then
+            Options.Pagination = mSavedPagination
+        End If
+        Application.ScreenUpdating = mSavedScreenUpdating
+    Else
+        Application.ScreenUpdating = True
+    End If
+    mFastDepth = 0
+    mPaginationSuspended = False
+    mLastStatusTime = 0
+    Application.StatusBar = ""
+    Application.ScreenRefresh
+    On Error GoTo 0
+End Sub
+
+Public Sub UpdateFastStatus(ByVal msg As String, Optional ByVal forceUpdate As Boolean = False)
+    On Error Resume Next
+    Dim t As Double
+    t = Timer
+    If Not forceUpdate Then
+        If t >= mLastStatusTime Then
+            If (t - mLastStatusTime) < 0.15 Then Exit Sub
+        Else
+            If ((86400# - mLastStatusTime) + t) < 0.15 Then Exit Sub
+        End If
+    End If
+    Application.StatusBar = msg
+    mLastStatusTime = t
+    On Error GoTo 0
+End Sub
+
+Private Function GetSettingsCache() As Object
+    On Error Resume Next
+    If mSettingsCache Is Nothing Then
+        Set mSettingsCache = CreateObject("Scripting.Dictionary")
+    End If
+    Set GetSettingsCache = mSettingsCache
+    On Error GoTo 0
+End Function
+
+Public Function GetSettingCached(ByVal section As String, ByVal key As String, Optional ByVal defaultVal As String = "") As String
+    On Error Resume Next
+    Dim cache As Object
+    Set cache = GetSettingsCache()
+    Dim cacheKey As String
+    cacheKey = section & "|" & key
+    If Not cache Is Nothing Then
+        If cache.Exists(cacheKey) Then
+            GetSettingCached = CStr(cache(cacheKey))
+            Exit Function
+        End If
+    End If
+
+    Dim val As String
+    val = GetSetting("ErzyshVBA", section, key, defaultVal)
+    If Not cache Is Nothing Then
+        cache(cacheKey) = val
+    End If
+    GetSettingCached = val
+    On Error GoTo 0
+End Function
+
+Public Sub SaveSettingCached(ByVal section As String, ByVal key As String, ByVal value As String)
+    On Error Resume Next
+    Dim cache As Object
+    Set cache = GetSettingsCache()
+    Dim cacheKey As String
+    cacheKey = section & "|" & key
+    If Not cache Is Nothing Then
+        If cache.Exists(cacheKey) Then
+            If CStr(cache(cacheKey)) = value Then Exit Sub
+        End If
+    End If
+
+    SaveSetting "ErzyshVBA", section, key, value
+    If Not cache Is Nothing Then
+        cache(cacheKey) = value
+    End If
+    On Error GoTo 0
+End Sub
+
+Public Sub PreloadSettingsSection(ByVal section As String)
+    On Error Resume Next
+    If mLoadedSections Is Nothing Then
+        Set mLoadedSections = CreateObject("Scripting.Dictionary")
+    End If
+    If Not mLoadedSections Is Nothing Then
+        If mLoadedSections.Exists(section) Then Exit Sub
+        mLoadedSections(section) = True
+    End If
+
+    Dim cache As Object
+    Set cache = GetSettingsCache()
+    If cache Is Nothing Then Exit Sub
+
+    Dim allPairs As Variant
+    allPairs = GetAllSettings("ErzyshVBA", section)
+    If IsEmpty(allPairs) Then Exit Sub
+
+    Dim i As Long
+    For i = LBound(allPairs, 1) To UBound(allPairs, 1)
+        cache(section & "|" & CStr(allPairs(i, 0))) = CStr(allPairs(i, 1))
+    Next i
+    On Error GoTo 0
+End Sub
+
 ' ==============================================================================
 ' 1. AUTO-EXEC & LIFECYCLE HOOKS
 ' ==============================================================================
@@ -31,15 +214,15 @@ Sub AutoExec()
     PasangHotkeySilent
     
     ' Record startup timestamp
-    SaveSetting "ErzyshVBA", "System", "LastStartup", CStr(Now)
+    SaveSettingCached "System", "LastStartup", CStr(Now)
     
-    ' Check if auto-check updates on startup is enabled
+    ' Defer update check so Word startup never blocks on network/shell I/O
     Dim autoCheck As String
-    autoCheck = GetSetting("ErzyshVBA", "General", "AutoCheckUpdate", "1")
+    autoCheck = GetSettingCached("General", "AutoCheckUpdate", "1")
     If autoCheck = "1" Then
-        ' Perform silent check in background
-        CekUpdateGitHubSilent
+        Application.OnTime When:=Now + TimeValue("00:00:05"), Name:="modUpdater.CekUpdateGitHubSilent"
     End If
+    On Error GoTo 0
 End Sub
 
 Sub AutoOpen()
@@ -53,7 +236,7 @@ End Sub
 ' ==============================================================================
 Sub UlangiMacroTerakhir()
     Dim lastMacro As String
-    lastMacro = GetSetting("ErzyshVBA", "General", "LastMacro", "")
+    lastMacro = GetSettingCached("General", "LastMacro", "")
 
     If Len(Trim$(lastMacro)) = 0 Then
         MsgBox "Belum ada riwayat macro yang dijalankan sebelumnya!", vbExclamation, "Repeat Macro (Ctrl+Shift+R)"
@@ -61,16 +244,27 @@ Sub UlangiMacroTerakhir()
     End If
 
     ' Aktifkan flag bypass agar macro menggunakan preferensi terakhir tanpa prompt
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Repeat: " & lastMacro)
+    BeginFastMode True, "Menjalankan ulang: " & lastMacro & "..."
     isRepeatExecution = True
     On Error GoTo ResetFlag
 
     JalankanMacroByName lastMacro
 
 ResetFlag:
+    Dim errNum As Long
+    Dim errDesc As String
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
     isRepeatExecution = False
-    If Err.Number <> 0 And Not isSilentExecution Then
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If errNum <> 0 And Not isSilentExecution Then
         MsgBox "Gagal menjalankan ulang macro '" & lastMacro & "'." & vbCrLf & _
-               "Error: " & Err.Description, vbExclamation, "Error Repeat Macro"
+               "Error: " & errDesc, vbExclamation, "Error Repeat Macro"
     End If
 End Sub
 
@@ -99,11 +293,18 @@ Private Sub JalankanMacroByName(ByVal macroName As String)
         Case "UbahWarnaHeaderTabel": UbahWarnaHeaderTabel
         Case "SimpanPresetTabel": SimpanPresetTabel
         Case "TerapkanPresetTabel": TerapkanPresetTabel
+        Case "SisipCloneTabelPreset": SisipCloneTabelPreset
+        Case "DistribusiKolomProporsional": DistribusiKolomProporsional
+        Case "RapikanAlignmentAngkaTabel": RapikanAlignmentAngkaTabel
+        Case "NomorOtomatisKolomTabel": NomorOtomatisKolomTabel
+        Case "SortirTabelCepat": SortirTabelCepat
+        Case "BersihkanDanGabungSelTabel": BersihkanDanGabungSelTabel
         
         ' Equations & LaTeX
         Case "FormatEquationTNR": FormatEquationTNR
         Case "ConvertLatexMarkdown": ConvertLatexMarkdown
         Case "NomoriPersamaanTepiKanan": NomoriPersamaanTepiKanan
+        Case "SejajarkanTandaSamaDenganEquation": SejajarkanTandaSamaDenganEquation
         
         ' Typography & Margins
         Case "FormatIndentasiPintar": FormatIndentasiPintar
@@ -134,6 +335,7 @@ Private Sub JalankanMacroByName(ByVal macroName As String)
         Case "HotkeyManager": HotkeyManager
         Case "CekUpdateGitHubManual": CekUpdateGitHubManual
         Case "TampilkanStatusLisensi": TampilkanStatusLisensi
+        Case "ReloadWordAddin": ReloadWordAddin
         
         Case Else
             Application.Run macroName
@@ -144,7 +346,7 @@ Public Sub UlangiMacroBatch()
     If Documents.Count = 0 Then Exit Sub
 
     Dim lastMacro As String
-    lastMacro = GetSetting("ErzyshVBA", "General", "LastMacro", "")
+    lastMacro = GetSettingCached("General", "LastMacro", "")
     If Len(Trim$(lastMacro)) = 0 Then
         MsgBox "Belum ada riwayat macro yang dijalankan sebelumnya!", vbExclamation, "Repeat Macro Batch (Ctrl+Shift+B)"
         Exit Sub
@@ -156,7 +358,7 @@ Public Sub UlangiMacroBatch()
     totalPages = Selection.Information(wdNumberOfPagesInDocument)
 
     Dim defaultScope As String
-    defaultScope = GetSetting("ErzyshVBA", "General", "LastRepeatScope", "2")
+    defaultScope = GetSettingCached("General", "LastRepeatScope", "2")
 
     Dim pilihan As String
     pilihan = InputBox( _
@@ -175,13 +377,13 @@ Public Sub UlangiMacroBatch()
 
     Select Case pilihan
         Case "1"
-            SaveSetting "ErzyshVBA", "General", "LastRepeatScope", "1"
+            SaveSettingCached "General", "LastRepeatScope", "1"
             UlangiMacroDenganCakupan "CURRENT_PAGE"
         Case "2"
-            SaveSetting "ErzyshVBA", "General", "LastRepeatScope", "2"
+            SaveSettingCached "General", "LastRepeatScope", "2"
             UlangiMacroDenganCakupan "CURRENT_TO_END"
         Case "3"
-            SaveSetting "ErzyshVBA", "General", "LastRepeatScope", "3"
+            SaveSettingCached "General", "LastRepeatScope", "3"
             UlangiMacroDenganCakupan "ALL_PAGES"
         Case Else
             MsgBox "Pilihan tidak valid! Masukkan angka 1, 2, atau 3.", vbExclamation, "Repeat Macro Batch"
@@ -204,7 +406,7 @@ Public Sub UlangiMacroDenganCakupan(ByVal scopeMode As String)
     If Documents.Count = 0 Then Exit Sub
 
     Dim lastMacro As String
-    lastMacro = GetSetting("ErzyshVBA", "General", "LastMacro", "")
+    lastMacro = GetSettingCached("General", "LastMacro", "")
     If Len(Trim$(lastMacro)) = 0 Then
         MsgBox "Belum ada riwayat macro yang dijalankan sebelumnya!", vbExclamation, "Repeat Macro Batch"
         Exit Sub
@@ -263,13 +465,8 @@ Public Sub UlangiMacroDenganCakupan(ByVal scopeMode As String)
     Dim targetRng As Range
     Set targetRng = doc.Range(scopeStart, scopeEnd)
 
-    Dim undoRec As UndoRecord
     Dim ownUndo As Boolean
-    Set undoRec = Application.UndoRecord
-    ownUndo = Not undoRec.IsRecordingCustomRecord
-    If ownUndo Then
-        undoRec.StartCustomRecord "Repeat Batch: " & lastMacro
-    End If
+    ownUndo = BeginUndoGroup("Repeat Batch: " & lastMacro)
 
     Dim processedCount As Long
     Dim itemTypeLabel As String
@@ -281,7 +478,7 @@ Public Sub UlangiMacroDenganCakupan(ByVal scopeMode As String)
     isRepeatExecution = True
     isSilentExecution = True
     isBatchRepeatExecution = True
-    Application.ScreenUpdating = False
+    BeginFastMode True, "Batch Repeat: " & lastMacro & " (" & scopeLabel & ")..."
 
     On Error GoTo BatchCleanUp
 
@@ -289,7 +486,9 @@ Public Sub UlangiMacroDenganCakupan(ByVal scopeMode As String)
         ' Table macros: iterate each table starting within target scope
         Case "FormatTabelTeknik", "FormatTabelAPA", "SetSpasiTabel15", "SetSpasiTabel10", _
              "KunciBarisTabel", "AutoFitTabelLebarHalaman", "TambahZebraShadingTabel", _
-             "UbahWarnaHeaderTabel", "TerapkanPresetTabel"
+             "UbahWarnaHeaderTabel", "TerapkanPresetTabel", "DistribusiKolomProporsional", _
+             "RapikanAlignmentAngkaTabel", "NomorOtomatisKolomTabel", "SortirTabelCepat", _
+             "BersihkanDanGabungSelTabel"
             itemTypeLabel = "tabel"
             Dim tblList As New Collection
             Dim tbl As Table
@@ -302,6 +501,7 @@ Public Sub UlangiMacroDenganCakupan(ByVal scopeMode As String)
             Dim idx As Long
             Dim cellRng As Range
             For idx = 1 To tblList.Count
+                UpdateFastStatus "Batch " & lastMacro & ": tabel " & CStr(idx) & "/" & CStr(tblList.Count)
                 Set tbl = tblList(idx)
                 Set cellRng = tbl.Range.Cells(1).Range
                 cellRng.Collapse wdCollapseStart
@@ -323,6 +523,7 @@ Public Sub UlangiMacroDenganCakupan(ByVal scopeMode As String)
 
             Dim omIdx As Long
             For omIdx = 1 To omList.Count
+                UpdateFastStatus "Batch " & lastMacro & ": equation " & CStr(omIdx) & "/" & CStr(omList.Count)
                 Set om = omList(omIdx)
                 om.Range.Select
                 JalankanMacroByName lastMacro
@@ -335,12 +536,14 @@ Public Sub UlangiMacroDenganCakupan(ByVal scopeMode As String)
              "FormatHeading1Bab", "FormatHeading2SubBab", "FormatHeading3SubSubBab", _
              "AICopilotPolesAkademik", "AICopilotTeksKeLatex", "AICopilotTerjemahkanAbstrak", _
              "AICopilotPeriksaTataBahasa", "AICopilotGenerateAbstrak"
+            UpdateFastStatus "Batch " & lastMacro & "..."
             targetRng.Select
             JalankanMacroByName lastMacro
             processedCount = 1
 
         ' Other / Document-wide macros
         Case Else
+            UpdateFastStatus "Batch " & lastMacro & "..."
             JalankanMacroByName lastMacro
             processedCount = 1
     End Select
@@ -354,13 +557,15 @@ BatchCleanUp:
     isSilentExecution = False
     isBatchRepeatExecution = False
 
-    If ownUndo And undoRec.IsRecordingCustomRecord Then
-        undoRec.EndCustomRecord
+    If Not doc Is Nothing Then
+        If origStart < doc.Content.Start Then origStart = doc.Content.Start
+        If origStart > doc.Content.End Then origStart = doc.Content.End
+        doc.Range(origStart, origStart).Select
     End If
 
-    If origStart > doc.Content.End Then origStart = doc.Content.End
-    doc.Range(origStart, origStart).Select
-    Application.ScreenUpdating = True
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
 
     If errNum <> 0 Then
         MsgBox "Gagal menjalankan batch repeat '" & lastMacro & "' pada " & scopeLabel & "." & vbCrLf & _
@@ -383,34 +588,83 @@ Public Sub SetSilentMode(ByVal enableSilent As Boolean)
 End Sub
 
 Public Sub CatatMacroTerakhir(ByVal namaMacro As String)
+    If isRepeatExecution Or isBatchRepeatExecution Then Exit Sub
     On Error Resume Next
-    SaveSetting "ErzyshVBA", "General", "LastMacro", namaMacro
+    SaveSettingCached "General", "LastMacro", namaMacro
     
     ' Push to recent history stack (max 5 items)
     Dim h1 As String, h2 As String, h3 As String, h4 As String
-    h1 = GetSetting("ErzyshVBA", "General", "History1", "")
-    h2 = GetSetting("ErzyshVBA", "General", "History2", "")
-    h3 = GetSetting("ErzyshVBA", "General", "History3", "")
-    h4 = GetSetting("ErzyshVBA", "General", "History4", "")
+    h1 = GetSettingCached("General", "History1", "")
+    h2 = GetSettingCached("General", "History2", "")
+    h3 = GetSettingCached("General", "History3", "")
+    h4 = GetSettingCached("General", "History4", "")
     
     If namaMacro <> h1 Then
-        SaveSetting "ErzyshVBA", "General", "History5", h4
-        SaveSetting "ErzyshVBA", "General", "History4", h3
-        SaveSetting "ErzyshVBA", "General", "History3", h2
-        SaveSetting "ErzyshVBA", "General", "History2", h1
-        SaveSetting "ErzyshVBA", "General", "History1", namaMacro
+        SaveSettingCached "General", "History5", h4
+        SaveSettingCached "General", "History4", h3
+        SaveSettingCached "General", "History3", h2
+        SaveSettingCached "General", "History2", h1
+        SaveSettingCached "General", "History1", namaMacro
     End If
+    On Error GoTo 0
 End Sub
 
 Public Function AmbilRiwayatMacro(ByVal index As Long) As String
-    AmbilRiwayatMacro = GetSetting("ErzyshVBA", "General", "History" & CStr(index), "")
+    AmbilRiwayatMacro = GetSettingCached("General", "History" & CStr(index), "")
 End Function
 
 ' ==============================================================================
 ' 3. NOTIFICATION & TOAST HELPER
 ' ==============================================================================
+Public Function BeginUndoGroup(ByVal label As String) As Boolean
+    On Error Resume Next
+    Dim ur As UndoRecord
+    Set ur = Application.UndoRecord
+    If Not ur.IsRecordingCustomRecord Then
+        ur.StartCustomRecord label
+        BeginUndoGroup = True
+    Else
+        BeginUndoGroup = False
+    End If
+    On Error GoTo 0
+End Function
+
+Public Sub EndUndoGroup(ByVal ownUndo As Boolean)
+    On Error Resume Next
+    If ownUndo Then
+        Dim ur As UndoRecord
+        Set ur = Application.UndoRecord
+        If ur.IsRecordingCustomRecord Then
+            ur.EndCustomRecord
+        End If
+    End If
+    On Error GoTo 0
+End Sub
+
 Public Sub NotifyUser(ByVal msg As String, Optional ByVal title As String = "Erzysh VBA Tools", Optional ByVal iconType As VbMsgBoxStyle = vbInformation)
     If Not isSilentExecution Then
         MsgBox msg, iconType, title
     End If
+End Sub
+
+Public Sub ReloadWordAddin()
+    Dim repoPath As String
+    repoPath = GetSettingCached("System", "RepoPath", "C:\SHEVA\Project\msword-addins")
+
+    Dim scriptPath As String
+    scriptPath = repoPath & "\scripts\reload-word.ps1"
+
+    If Len(Dir$(scriptPath)) = 0 Then
+        MsgBox "Script reload tidak ditemukan di:" & vbCrLf & scriptPath, vbExclamation, "Reload Word"
+        Exit Sub
+    End If
+
+    On Error GoTo ErrReload
+    Dim cmd As String
+    cmd = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File """ & scriptPath & """"
+    CreateObject("WScript.Shell").Run cmd, 1, False
+    Exit Sub
+
+ErrReload:
+    MsgBox "Gagal menjalankan script reload Word:" & vbCrLf & Err.Description, vbExclamation, "Reload Word"
 End Sub

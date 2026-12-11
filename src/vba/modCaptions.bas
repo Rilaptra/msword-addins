@@ -18,39 +18,58 @@ Sub PasangCounterBab()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "PasangCounterBab"
 
-    Dim i As Long, p As Paragraph, f As Field, r As Range
+    Dim doc As Document
+    Set doc = ActiveDocument
+    Dim p As Paragraph, f As Field, pRng As Range, insRng As Range
+    Dim cleanHead As String
     Dim n As Long, sudah As Boolean
-    
-    Application.ScreenUpdating = False
-    
-    For i = ActiveDocument.Paragraphs.Count To 1 Step -1
-        Set p = ActiveDocument.Paragraphs(i)
-        ' Check if outline level is heading 1/2 or text starts with "BAB"
-        If p.OutlineLevel <= 3 Or InStr(1, UCase$(Trim$(p.Range.Text)), "BAB") = 1 Then
-            Dim cleanHead As String
-            cleanHead = UCase$(Trim$(p.Range.Text))
-            If Left$(cleanHead, 3) = "BAB" Then
-                sudah = False
-                For Each f In p.Range.Fields
+    Dim errNum As Long, errDesc As String
+
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Pasang Counter BAB")
+    BeginFastMode True, "Memasang counter BAB otomatis..."
+    On Error GoTo CleanUpCounterBab
+
+    For Each p In doc.Paragraphs
+        Set pRng = p.Range
+        cleanHead = UCase$(Trim$(Left$(pRng.Text, 12)))
+        If Left$(cleanHead, 3) = "BAB" Then
+            sudah = False
+            If pRng.Fields.Count > 0 Then
+                For Each f In pRng.Fields
                     If f.Type = wdFieldSequence Then
-                        If InStr(1, f.Code.Text, "seq bab", vbTextCompare) > 0 Then sudah = True
+                        If InStr(1, f.Code.Text, "seq bab", vbTextCompare) > 0 Then
+                            sudah = True
+                            Exit For
+                        End If
                     End If
                 Next f
-                
-                If Not sudah Then
-                    Set r = p.Range
-                    r.Collapse wdCollapseStart
-                    ActiveDocument.Fields.Add r, wdFieldEmpty, "SEQ Bab \h", False
-                    n = n + 1
-                End If
+            End If
+
+            If Not sudah Then
+                Set insRng = pRng.Duplicate
+                insRng.Collapse wdCollapseStart
+                doc.Fields.Add insRng, wdFieldEmpty, "SEQ Bab \h", False
+                n = n + 1
             End If
         End If
-    Next i
-    
-    ActiveDocument.Fields.Update
-    Application.ScreenUpdating = True
-    
-    If Not isRepeatExecution Then
+    Next p
+
+    doc.Fields.Update
+
+CleanUpCounterBab:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+
+    If errNum <> 0 Then
+        If Not isSilentExecution Then
+            MsgBox "Gagal memasang Counter BAB: " & errDesc, vbExclamation, "Counter BAB Erzysh"
+        End If
+    ElseIf Not isRepeatExecution And Not isSilentExecution Then
         MsgBox n & " Counter BAB berhasil dipasang." & vbCrLf & _
                "(Jika 0, counter sudah pernah dipasang sebelumnya)", vbInformation, "Counter BAB Erzysh"
     End If
@@ -62,7 +81,7 @@ End Sub
 Sub SisipCaptionGambar()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "SisipCaptionGambar"
-    
+
     Dim judul As String
     If isRepeatExecution Then
         judul = "Judul gambar"
@@ -71,14 +90,30 @@ Sub SisipCaptionGambar()
         If StrPtr(judul) = 0 Then Exit Sub
         If Len(Trim$(judul)) = 0 Then judul = "Judul gambar"
     End If
-    
-    SisipCaptionBab "Gambar", "Gambar", judul
+
+    Dim errNum As Long, errDesc As String
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Sisip Caption Gambar")
+    BeginFastMode False, "Menyisipkan caption gambar..."
+    On Error GoTo CleanUpCapGam
+    SisipCaptionBab LABEL_GBR, LABEL_GBR, judul
+
+CleanUpCapGam:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If errNum <> 0 And Not isSilentExecution Then
+        MsgBox "Gagal menyisipkan caption gambar: " & errDesc, vbExclamation, "Caption Gambar"
+    End If
 End Sub
 
 Sub SisipCaptionTabel()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "SisipCaptionTabel"
-    
+
     Dim judul As String
     If isRepeatExecution Then
         judul = "Judul tabel"
@@ -87,33 +122,75 @@ Sub SisipCaptionTabel()
         If StrPtr(judul) = 0 Then Exit Sub
         If Len(Trim$(judul)) = 0 Then judul = "Judul tabel"
     End If
-    
-    SisipCaptionBab "Tabel", "Tabel", judul
+
+    Dim errNum As Long, errDesc As String
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Sisip Caption Tabel")
+    BeginFastMode False, "Menyisipkan caption tabel..."
+    On Error GoTo CleanUpCapTab
+    SisipCaptionBab LABEL_TBL, LABEL_TBL, judul
+
+CleanUpCapTab:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If errNum <> 0 And Not isSilentExecution Then
+        MsgBox "Gagal menyisipkan caption tabel: " & errDesc, vbExclamation, "Caption Tabel"
+    End If
 End Sub
 
 Sub SisipCaptionPersamaan()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "SisipCaptionPersamaan"
-    
-    With Selection
-        .ParagraphFormat.Alignment = wdAlignParagraphRight
-        .Font.Name = "Times New Roman"
-        .Font.Bold = False
-        .Font.Italic = False
-        .TypeText "("
-        .Fields.Add Range:=Selection.Range, Type:=wdFieldEmpty, Text:="SEQ Bab \c", PreserveFormatting:=False
-        .Collapse wdCollapseEnd
-        .TypeText "."
-        .Fields.Add Range:=Selection.Range, Type:=wdFieldEmpty, Text:="SEQ Persamaan \s 1", PreserveFormatting:=False
-        .Collapse wdCollapseEnd
-        .TypeText ")"
+
+    Dim errNum As Long, errDesc As String
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Sisip Caption Persamaan")
+    BeginFastMode False, "Menyisipkan caption persamaan..."
+    On Error GoTo CleanUpCapEq
+
+    Dim doc As Document
+    Set doc = ActiveDocument
+    Dim rng As Range
+    Set rng = Selection.Range
+
+    rng.ParagraphFormat.Alignment = wdAlignParagraphRight
+    With rng.Font
+        .Name = "Times New Roman"
+        .Bold = False
+        .Italic = False
     End With
+    rng.Text = "(.)"
+
+    Dim afterRng As Range
+    Set afterRng = doc.Range(rng.End, rng.End)
+    Dim posDot As Long
+    posDot = rng.Start + 2
+
+    doc.Fields.Add Range:=doc.Range(posDot, posDot), Type:=wdFieldEmpty, Text:="SEQ " & LABEL_EQ & " \s 1", PreserveFormatting:=False
+    doc.Fields.Add Range:=doc.Range(rng.Start + 1, rng.Start + 1), Type:=wdFieldEmpty, Text:="SEQ Bab \c", PreserveFormatting:=False
+
+    afterRng.Select
+
+CleanUpCapEq:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If errNum <> 0 And Not isSilentExecution Then
+        MsgBox "Gagal menyisipkan caption persamaan: " & errDesc, vbExclamation, "Caption Persamaan"
+    End If
 End Sub
 
 Sub SisipCaptionSumber()
     If Documents.Count = 0 Then Exit Sub
     CatatMacroTerakhir "SisipCaptionSumber"
-    
+
     Dim teksSumber As String
     If isRepeatExecution Then
         teksSumber = "Penulis, " & Year(Date)
@@ -122,53 +199,75 @@ Sub SisipCaptionSumber()
         If StrPtr(teksSumber) = 0 Then Exit Sub
         If Len(Trim$(teksSumber)) = 0 Then teksSumber = "Penulis, " & Year(Date)
     End If
-    
+
+    Dim errNum As Long, errDesc As String
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Sisip Caption Sumber")
+    BeginFastMode False, "Menyisipkan caption sumber..."
+    On Error GoTo CleanUpCapSum
+
     ' Format: (Sumber: [teksSumber])
     ' Tanda kurung tegak, "Sumber: " miring, isi teks tegak
-    With Selection
-        .ParagraphFormat.Alignment = wdAlignParagraphCenter
-        .Font.Name = "Times New Roman"
-        .Font.Size = 10
-        .Font.Bold = False
-        .Font.Italic = False
-        .TypeText "("
-        .Font.Italic = True
-        .TypeText "Sumber: "
-        .Font.Italic = False
-        .TypeText teksSumber & ")"
+    Dim doc As Document
+    Set doc = ActiveDocument
+    Dim rng As Range
+    Set rng = Selection.Range
+
+    rng.ParagraphFormat.Alignment = wdAlignParagraphCenter
+    With rng.Font
+        .Name = "Times New Roman"
+        .Size = 10
+        .Bold = False
+        .Italic = False
     End With
+    rng.Text = "(Sumber: " & teksSumber & ")"
+    doc.Range(rng.Start + 1, rng.Start + 9).Font.Italic = True
+
+    rng.Collapse wdCollapseEnd
+    rng.Select
+
+CleanUpCapSum:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If errNum <> 0 And Not isSilentExecution Then
+        MsgBox "Gagal menyisipkan caption sumber: " & errDesc, vbExclamation, "Caption Sumber"
+    End If
 End Sub
 
 Private Sub SisipCaptionBab(ByVal labelName As String, ByVal seqName As String, ByVal judul As String)
-    Dim startPos As Long, titleStart As Long
-    startPos = Selection.Start
+    Dim doc As Document
+    Set doc = ActiveDocument
+    Dim rng As Range
+    Set rng = Selection.Range
 
-    With Selection
-        .ParagraphFormat.Alignment = wdAlignParagraphCenter
-        .Font.Name = "Times New Roman"
-        .Font.Size = 11
-        .Font.Bold = True
-        .Font.Italic = False
-        .TypeText labelName & " "
-        
-        .Fields.Add Range:=Selection.Range, Type:=wdFieldEmpty, Text:="SEQ Bab \c", PreserveFormatting:=False
-        .Collapse wdCollapseEnd
-        
-        .Font.Bold = True
-        .TypeText "."
-        
-        .Fields.Add Range:=Selection.Range, Type:=wdFieldEmpty, Text:="SEQ " & seqName & " \s 1", PreserveFormatting:=False
-        .Collapse wdCollapseEnd
-        
-        titleStart = Selection.End + 1
-        .Font.Bold = False
-        .Font.Italic = False
-        .TypeText " " & judul
+    rng.ParagraphFormat.Alignment = wdAlignParagraphCenter
+    With rng.Font
+        .Name = "Times New Roman"
+        .Size = 11
+        .Bold = True
+        .Italic = False
     End With
+
+    rng.Text = labelName & " . " & judul
+
+    Dim dotPos As Long
+    dotPos = rng.Start + Len(labelName) + 1
+
+    Dim titleRng As Range
+    Set titleRng = doc.Range(dotPos + 2, rng.End)
+    titleRng.Font.Bold = False
+    titleRng.Font.Italic = False
+
+    doc.Fields.Add Range:=doc.Range(dotPos + 1, dotPos + 1), Type:=wdFieldEmpty, Text:="SEQ " & seqName & " \s 1", PreserveFormatting:=False
+    doc.Fields.Add Range:=doc.Range(dotPos, dotPos), Type:=wdFieldEmpty, Text:="SEQ Bab \c", PreserveFormatting:=False
 
     ' Seleksi judul agar user dapat langsung mengetik judul baru dengan mudah
     On Error Resume Next
-    ActiveDocument.Range(titleStart, Selection.End).Select
+    titleRng.Select
     On Error GoTo 0
 End Sub
 
@@ -187,7 +286,28 @@ Sub SisipCrossReferenceGambar()
         If StrPtr(refNum) = 0 Or Len(Trim$(refNum)) = 0 Then Exit Sub
     End If
 
-    Selection.TypeText "Gambar " & Trim$(refNum)
+    Dim errNum As Long, errDesc As String
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Rujukan Gambar")
+    BeginFastMode False, "Menyisipkan rujukan gambar..."
+    On Error GoTo CleanUpRefGam
+
+    Dim rng As Range
+    Set rng = Selection.Range
+    rng.Text = "Gambar " & Trim$(refNum)
+    rng.Collapse wdCollapseEnd
+    rng.Select
+
+CleanUpRefGam:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If errNum <> 0 And Not isSilentExecution Then
+        MsgBox "Gagal menyisipkan rujukan gambar: " & errDesc, vbExclamation, "Rujukan Gambar"
+    End If
 End Sub
 
 Sub SisipCrossReferenceTabel()
@@ -202,7 +322,28 @@ Sub SisipCrossReferenceTabel()
         If StrPtr(refNum) = 0 Or Len(Trim$(refNum)) = 0 Then Exit Sub
     End If
 
-    Selection.TypeText "Tabel " & Trim$(refNum)
+    Dim errNum As Long, errDesc As String
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Rujukan Tabel")
+    BeginFastMode False, "Menyisipkan rujukan tabel..."
+    On Error GoTo CleanUpRefTab
+
+    Dim rng As Range
+    Set rng = Selection.Range
+    rng.Text = "Tabel " & Trim$(refNum)
+    rng.Collapse wdCollapseEnd
+    rng.Select
+
+CleanUpRefTab:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+    If errNum <> 0 And Not isSilentExecution Then
+        MsgBox "Gagal menyisipkan rujukan tabel: " & errDesc, vbExclamation, "Rujukan Tabel"
+    End If
 End Sub
 
 ' ==============================================================================
@@ -214,39 +355,50 @@ Sub UpdateSemuaNomorDokumen()
 
     Dim doc As Document
     Set doc = ActiveDocument
-    
-    Application.ScreenUpdating = False
-    
-    ' 1. Update Body Fields
-    doc.Fields.Update
-    
-    ' 2. Update Headers & Footers across all Sections
-    Dim sec As Section
-    Dim hdr As HeaderFooter
-    For Each sec In doc.Sections
-        For Each hdr In sec.Headers
-            If hdr.Exists Then hdr.Range.Fields.Update
-        Next hdr
-        For Each hdr In sec.Footers
-            If hdr.Exists Then hdr.Range.Fields.Update
-        Next hdr
-    Next sec
-    
-    ' 3. Update Tables of Contents (TOC)
+    Dim errNum As Long, errDesc As String
+    Dim ownUndo As Boolean
+    ownUndo = BeginUndoGroup("Update Semua Nomor & Field")
+    BeginFastMode True, "Memperbarui semua field & nomor dokumen..."
+    On Error GoTo CleanUpUpdateFields
+
+    ' 1. Single fast pass across all StoryRanges (Body, Headers, Footers, Footnotes, etc.)
+    Dim storyRng As Range
+    For Each storyRng In doc.StoryRanges
+        Do
+            If storyRng.Fields.Count > 0 Then
+                storyRng.Fields.Update
+            End If
+            Set storyRng = storyRng.NextStoryRange
+        Loop While Not storyRng Is Nothing
+    Next storyRng
+
+    ' 2. Update Tables of Contents (TOC)
+    UpdateFastStatus "Memperbarui Daftar Isi..."
     Dim toc As TableOfContents
     For Each toc In doc.TablesOfContents
         toc.Update
     Next toc
-    
-    ' 4. Update Tables of Figures / Tables (TOF)
+
+    ' 3. Update Tables of Figures / Tables (TOF)
+    UpdateFastStatus "Memperbarui Daftar Gambar & Tabel..."
     Dim tof As TableOfFigures
     For Each tof In doc.TablesOfFigures
         tof.Update
     Next tof
 
-    Application.ScreenUpdating = True
-    
-    If Not isRepeatExecution Then
+CleanUpUpdateFields:
+    errNum = Err.Number
+    errDesc = Err.Description
+    On Error Resume Next
+    EndFastMode
+    EndUndoGroup ownUndo
+    On Error GoTo 0
+
+    If errNum <> 0 Then
+        If Not isSilentExecution Then
+            MsgBox "Gagal memperbarui field dokumen: " & errDesc, vbExclamation, "Update Nomor"
+        End If
+    ElseIf Not isRepeatExecution And Not isSilentExecution Then
         MsgBox "Semua field, counter BAB, nomor Gambar/Tabel, Daftar Isi, dan Daftar Tabel berhasil diperbarui!", vbInformation, "Nomor Diperbarui"
     End If
 End Sub

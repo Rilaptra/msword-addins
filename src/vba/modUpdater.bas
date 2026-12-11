@@ -9,6 +9,17 @@ Option Explicit
 ' ==============================================================================
 
 Private Const GITHUB_API_URL As String = "https://api.github.com/repos/Rilaptra/msword-addins/releases/latest"
+Private Const UPDATE_TTL_SECONDS As Long = 86400
+
+Private m_WinHttp As Object
+
+Private Function GetWinHttp(Optional ByVal receiveTimeoutMs As Long = 5000) As Object
+    If m_WinHttp Is Nothing Then
+        Set m_WinHttp = CreateObject("WinHttp.WinHttpRequest.5.1")
+    End If
+    m_WinHttp.SetTimeouts 3000, 3000, 5000, receiveTimeoutMs
+    Set GetWinHttp = m_WinHttp
+End Function
 
 Sub CekUpdateGitHubManual()
     If Not CheckFeatureAccess("GitHub Auto-Updater") Then Exit Sub
@@ -18,15 +29,19 @@ Sub CekUpdateGitHubManual()
 End Sub
 
 Sub CekUpdateGitHubSilent()
-    ' Called silently on Word startup
+    ' Called silently on Word startup (deferred via Application.OnTime)
     If Not IsPremiumActive() Then Exit Sub
     
-    ' Check once every 24 hours only
-    Dim lastCheckDate As String
-    lastCheckDate = GetSetting("ErzyshVBA", "Updater", "LastCheckDate", "")
-    If lastCheckDate = CStr(Date) Then Exit Sub
+    ' 24-hour TTL cache: 0 network calls unless 86400s elapsed
+    Dim lastCheckStr As String
+    Dim nowSec As Long
+    lastCheckStr = GetSettingCached("Updater", "LastUpdateCheck", "0")
+    nowSec = DateDiff("s", #1/1/2020#, Now)
+    If Val(lastCheckStr) > 0 Then
+        If (CDbl(nowSec) - Val(lastCheckStr)) < CDbl(UPDATE_TTL_SECONDS) Then Exit Sub
+    End If
     
-    SaveSetting "ErzyshVBA", "Updater", "LastCheckDate", CStr(Date)
+    SaveSettingCached "Updater", "LastUpdateCheck", CStr(nowSec)
     LakukanPengecekanUpdate True
 End Sub
 
@@ -34,18 +49,18 @@ Private Sub LakukanPengecekanUpdate(ByVal isSilent As Boolean)
     On Error GoTo HandleErr
     
     If Not isSilent Then
-        StatusBar = "Memeriksa rilis terbaru di GitHub..."
+        UpdateFastStatus "Memeriksa rilis terbaru di GitHub...", True
     End If
     
     Dim http As Object
-    Set http = CreateObject("MSXML2.ServerXMLHTTP.6.0")
-    
+    Set http = GetWinHttp(5000)
+    http.Option(6) = True
     http.Open "GET", GITHUB_API_URL, False
     http.setRequestHeader "User-Agent", "Erzysh-VBA-Updater/1.0 (Windows NT 10.0)"
     http.setRequestHeader "Accept", "application/vnd.github.v3+json"
     http.send
     
-    If Not isSilent Then StatusBar = ""
+    If Not isSilent Then UpdateFastStatus "", True
     
     If http.Status = 404 Then
         If Not isSilent Then
@@ -93,8 +108,9 @@ Private Sub LakukanPengecekanUpdate(ByVal isSilent As Boolean)
     Exit Sub
 
 HandleErr:
+    Set m_WinHttp = Nothing
     If Not isSilent Then
-        StatusBar = ""
+        UpdateFastStatus "", True
         MsgBox "Gagal menghubungi GitHub: " & Err.Description, vbCritical, "Error Updater"
     End If
 End Sub
@@ -112,7 +128,7 @@ Private Sub PasangUpdateBaru(ByVal downloadUrl As String, ByVal newVersion As St
         Exit Sub
     End If
     
-    StatusBar = "Mengunduh pembaruan Erzysh v" & newVersion & "..."
+    UpdateFastStatus "Mengunduh pembaruan Erzysh v" & newVersion & "...", True
     
     ' Target template file in STARTUP folder
     Dim fso As Object, wsh As Object
@@ -129,17 +145,17 @@ Private Sub PasangUpdateBaru(ByVal downloadUrl As String, ByVal newVersion As St
     Dim tempFile As String
     tempFile = Environ$("TEMP") & "\ErzyshVBATools_update_" & newVersion & ".dotm"
     
-    ' Download file binary via WinHttp with redirect support (WinHttpRequestOption_EnableRedirects = 6)
+    ' Download file binary via reusable WinHttp with redirect support (WinHttpRequestOption_EnableRedirects = 6)
     Dim winHttp As Object
-    Set winHttp = CreateObject("WinHttp.WinHttpRequest.5.1")
+    Set winHttp = GetWinHttp(30000)
     winHttp.Option(6) = True ' Auto-follow redirects across domains to AWS S3
     winHttp.Open "GET", downloadUrl, False
     winHttp.setRequestHeader "User-Agent", "Erzysh-VBA-Updater/1.0"
     winHttp.send
     
     If winHttp.Status <> 200 Then
+        UpdateFastStatus "", True
         MsgBox "Gagal mengunduh file pembaruan: HTTP " & winHttp.Status, vbCritical, "Download Error"
-        StatusBar = ""
         Exit Sub
     End If
     
@@ -180,7 +196,7 @@ Private Sub PasangUpdateBaru(ByVal downloadUrl As String, ByVal newVersion As St
     scriptFile.Write vbsScript
     scriptFile.Close
     
-    StatusBar = ""
+    UpdateFastStatus "", True
     
     MsgBox "File pembaruan v" & newVersion & " sudah siap." & vbCrLf & vbCrLf & _
            "Word akan ditutup sebentar untuk menerapkan file add-in baru." & vbCrLf & _
@@ -191,7 +207,8 @@ Private Sub PasangUpdateBaru(ByVal downloadUrl As String, ByVal newVersion As St
     Exit Sub
 
 FailUpdate:
-    StatusBar = ""
+    Set m_WinHttp = Nothing
+    UpdateFastStatus "", True
     MsgBox "Terjadi kendala saat update: " & Err.Description, vbCritical, "Update Gagal"
 End Sub
 
