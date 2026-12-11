@@ -1,5 +1,5 @@
-### msword-addins v1.0.7
+### msword-addins v1.0.8
 
-- Modified 3 file(s) without public API additions or removals
+- Modified 2 file(s) without public API additions or removals
 
 See `CHANGELOG.md` for full details.

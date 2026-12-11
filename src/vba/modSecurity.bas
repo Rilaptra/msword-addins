@@ -11,7 +11,7 @@ Private Const OWNER_GIT_USER As String = "Rilaptra"
 Private Const OWNER_EMAIL As String = "goodgamerizqi@gmail.com"
 Private Const OWNER_MACHINE_GUID As String = "caf503d3-72f4-4d05-86c4-05e5a5a1c477"
 Private Const OWNER_COMPUTER_NAME As String = "DESKTOP-9TT7DET"
-Private Const OWNER_MASTER_KEY As String = "ERZYSH-MASTER-RILAPTRA-PRO-2026"
+Private Const OWNER_MASTER_KEY As String = "cihuyyy"
 Private Const LICENSE_SALT As String = "ERZYSH_SECURE_SALT_9981"
 
 Private m_CachedHWID As String
@@ -210,11 +210,12 @@ Public Function GenerateLicenseKeyForHWID(ByVal targetHwid As String) As String
 End Function
 
 Public Function ValidateLicenseKey(ByVal hwid As String, ByVal key As String) As Boolean
-    key = Trim$(UCase$(key))
-    If key = OWNER_MASTER_KEY Then
+    If Trim$(key) = OWNER_MASTER_KEY Then
         ValidateLicenseKey = True
         Exit Function
     End If
+
+    key = Trim$(UCase$(key))
     
     Dim expectedKey As String
     expectedKey = GenerateLicenseKeyForHWID(hwid)
@@ -276,8 +277,7 @@ Sub TampilkanStatusLisensi()
           
     If MsgBox(msg, vbQuestion + vbYesNo, "Status Lisensi Erzysh") = vbYes Then
         Dim inputKey As String
-        inputKey = InputBox("Masukkan Kode Lisensi Pro atau Master Key:" & vbCrLf & _
-                            "(Untuk HWID: " & hwid & ")", "Aktivasi Lisensi")
+        inputKey = PromptMaskedLicenseKey(hwid)
         If Len(Trim$(inputKey)) > 0 Then
             inputKey = Trim$(inputKey)
             If inputKey = OWNER_MASTER_KEY Or ValidateLicenseKey(hwid, inputKey) Then
@@ -293,6 +293,119 @@ Sub TampilkanStatusLisensi()
         End If
     End If
 End Sub
+
+Private Function PromptMaskedLicenseKey(ByVal hwid As String) As String
+    On Error GoTo FallbackInputBox
+
+    Dim tempDir As String
+    tempDir = Environ$("TEMP")
+    If Len(tempDir) = 0 Then tempDir = Environ$("TMP")
+    If Len(tempDir) = 0 Then GoTo FallbackInputBox
+
+    Dim psPath As String, outPath As String
+    psPath = tempDir & "\erzysh_key_prompt.ps1"
+    outPath = tempDir & "\erzysh_key_out.txt"
+
+    On Error Resume Next
+    If Len(Dir$(outPath)) > 0 Then Kill outPath
+    On Error GoTo FallbackInputBox
+
+    Dim safeOut As String, safeHwid As String
+    safeOut = Replace(outPath, "'", "''")
+    safeHwid = Replace(hwid, "'", "''")
+
+    Dim psCode As String
+    psCode = "Add-Type -AssemblyName System.Windows.Forms" & vbCrLf & _
+             "Add-Type -AssemblyName System.Drawing" & vbCrLf & _
+             "[System.Windows.Forms.Application]::EnableVisualStyles()" & vbCrLf & _
+             "$form = New-Object System.Windows.Forms.Form" & vbCrLf & _
+             "$form.Text = 'Aktivasi Lisensi Erzysh'" & vbCrLf & _
+             "$form.Size = New-Object System.Drawing.Size(420, 185)" & vbCrLf & _
+             "$form.StartPosition = 'CenterScreen'" & vbCrLf & _
+             "$form.FormBorderStyle = 'FixedDialog'" & vbCrLf & _
+             "$form.MaximizeBox = $false" & vbCrLf & _
+             "$form.MinimizeBox = $false" & vbCrLf & _
+             "$form.TopMost = $true" & vbCrLf
+    psCode = psCode & _
+             "$label = New-Object System.Windows.Forms.Label" & vbCrLf & _
+             "$label.Location = New-Object System.Drawing.Point(16, 14)" & vbCrLf & _
+             "$label.Size = New-Object System.Drawing.Size(372, 38)" & vbCrLf & _
+             "$label.Text = 'Masukkan Kode Lisensi Pro atau Master Key:' + [Environment]::NewLine + '(Untuk HWID: " & safeHwid & ")'" & vbCrLf & _
+             "$form.Controls.Add($label)" & vbCrLf & _
+             "$textBox = New-Object System.Windows.Forms.TextBox" & vbCrLf & _
+             "$textBox.Location = New-Object System.Drawing.Point(16, 60)" & vbCrLf & _
+             "$textBox.Size = New-Object System.Drawing.Size(372, 24)" & vbCrLf & _
+             "$textBox.UseSystemPasswordChar = $true" & vbCrLf & _
+             "$form.Controls.Add($textBox)" & vbCrLf
+    psCode = psCode & _
+             "$okBtn = New-Object System.Windows.Forms.Button" & vbCrLf & _
+             "$okBtn.Location = New-Object System.Drawing.Point(224, 100)" & vbCrLf & _
+             "$okBtn.Size = New-Object System.Drawing.Size(78, 28)" & vbCrLf & _
+             "$okBtn.Text = 'OK'" & vbCrLf & _
+             "$okBtn.DialogResult = [System.Windows.Forms.DialogResult]::OK" & vbCrLf & _
+             "$form.AcceptButton = $okBtn" & vbCrLf & _
+             "$form.Controls.Add($okBtn)" & vbCrLf & _
+             "$cancelBtn = New-Object System.Windows.Forms.Button" & vbCrLf & _
+             "$cancelBtn.Location = New-Object System.Drawing.Point(310, 100)" & vbCrLf & _
+             "$cancelBtn.Size = New-Object System.Drawing.Size(78, 28)" & vbCrLf & _
+             "$cancelBtn.Text = 'Batal'" & vbCrLf & _
+             "$cancelBtn.DialogResult = [System.Windows.Forms.DialogResult]::Cancel" & vbCrLf & _
+             "$form.CancelButton = $cancelBtn" & vbCrLf & _
+             "$form.Controls.Add($cancelBtn)" & vbCrLf
+    psCode = psCode & _
+             "$form.Add_Shown({ $form.Activate(); $textBox.Focus() })" & vbCrLf & _
+             "$res = $form.ShowDialog()" & vbCrLf & _
+             "if ($res -eq [System.Windows.Forms.DialogResult]::OK) {" & vbCrLf & _
+             "  $enc = New-Object System.Text.UTF8Encoding($false)" & vbCrLf & _
+             "  [System.IO.File]::WriteAllText('" & safeOut & "', $textBox.Text, $enc)" & vbCrLf & _
+             "  exit 0" & vbCrLf & _
+             "}" & vbCrLf & _
+             "exit 2"
+
+    Dim fNum As Integer
+    fNum = FreeFile
+    Open psPath For Output As #fNum
+    Print #fNum, psCode
+    Close #fNum
+
+    Dim wsh As Object, exitCode As Long
+    Set wsh = CreateObject("WScript.Shell")
+    exitCode = wsh.Run("powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File """ & psPath & """", 0, True)
+
+    On Error Resume Next
+    If Len(Dir$(psPath)) > 0 Then Kill psPath
+    On Error GoTo FallbackInputBox
+
+    If exitCode = 2 Then
+        PromptMaskedLicenseKey = ""
+        Exit Function
+    ElseIf exitCode <> 0 Then
+        GoTo FallbackInputBox
+    End If
+
+    Dim resultKey As String
+    resultKey = ""
+    If Len(Dir$(outPath)) > 0 Then
+        fNum = FreeFile
+        Open outPath For Input As #fNum
+        If Not EOF(fNum) Then Line Input #fNum, resultKey
+        Close #fNum
+        On Error Resume Next
+        Kill outPath
+        On Error GoTo FallbackInputBox
+    End If
+
+    PromptMaskedLicenseKey = resultKey
+    Exit Function
+
+FallbackInputBox:
+    On Error Resume Next
+    If Len(psPath) > 0 And Len(Dir$(psPath)) > 0 Then Kill psPath
+    If Len(outPath) > 0 And Len(Dir$(outPath)) > 0 Then Kill outPath
+    On Error GoTo 0
+    PromptMaskedLicenseKey = InputBox("Masukkan Kode Lisensi Pro atau Master Key:" & vbCrLf & _
+                                      "(Untuk HWID: " & hwid & ")", "Aktivasi Lisensi")
+End Function
 
 Sub ErzyshGenerateLicenseForUser()
     ' EXCLUSIVE TO RILAPTRA: Generates a license key for another machine
