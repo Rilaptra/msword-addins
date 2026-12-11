@@ -33,11 +33,48 @@ jobs:
           }
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
+      - name: Extract Release Notes from CHANGELOG.md
+        shell: powershell
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag -replace '^v', ''
+          $escapedVersion = [regex]::Escape($version)
+          $startPattern = "^##\s+\[?$escapedVersion\]?(\s|$)"
+
+          $lines = Get-Content -Path "CHANGELOG.md" -Encoding UTF8
+          $sectionLines = [System.Collections.Generic.List[string]]::new()
+          $capturing = $false
+
+          foreach ($line in $lines) {
+            if (-not $capturing) {
+              if ($line -match $startPattern) {
+                $capturing = $true
+                $sectionLines.Add($line)
+              }
+            } else {
+              if ($line -match '^##\s+') {
+                break
+              }
+              $sectionLines.Add($line)
+            }
+          }
+
+          $outputPath = Join-Path $env:RUNNER_TEMP "release-notes.md"
+          if ($sectionLines.Count -gt 0) {
+            $content = ($sectionLines -join "`n").Trim()
+          } else {
+            Write-Host "[WARN] Changelog section for version '$version' not found; using fallback release notes."
+            $content = "Release $tag"
+          }
+
+          [System.IO.File]::WriteAllText($outputPath, $content + "`n", [System.Text.UTF8Encoding]::new($false))
+          "RELEASE_NOTES_PATH=$outputPath" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
       - name: Create GitHub Release & Attach DOTM
         uses: softprops/action-gh-release@v2
         with:
           name: Release ${{ github.ref_name }}
-          body_path: CHANGELOG.md
+          body_path: ${{ env.RELEASE_NOTES_PATH }}
           draft: false
           prerelease: false
           files: |
