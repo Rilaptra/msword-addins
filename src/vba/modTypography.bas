@@ -37,6 +37,10 @@ Sub FormatIndentasiPintar()
     Dim legendPrompted As Boolean
     Dim legendCancelled As Boolean
     Dim legendTabPt As Single
+    Dim minLegendTabCm As Single
+    Dim legendBlockTabReady As Boolean
+    Dim prevWasInTable As Boolean
+    Dim isAfterTable As Boolean
     Dim needsTabUpdate As Boolean
     Dim processedCount As Long
     Dim errNum As Long
@@ -50,6 +54,9 @@ Sub FormatIndentasiPintar()
     legendPrompted = False
     legendCancelled = False
     legendTabPt = indentDefaultPt
+    minLegendTabCm = 1!
+    legendBlockTabReady = False
+    prevWasInTable = IsParagraphDirectlyAfterTable(Selection.Paragraphs(1))
 
     allowTableIndent = False
     hasTablesInSel = (Selection.Range.Tables.Count > 0)
@@ -76,13 +83,19 @@ Sub FormatIndentasiPintar()
         Set pRng = para.Range
 
         If Not allowTableIndent And hasTablesInSel Then
-            If pRng.Information(wdWithInTable) Then GoTo NextPara
+            If pRng.Information(wdWithInTable) Then
+                prevWasInTable = True
+                GoTo NextPara
+            End If
         End If
+        isAfterTable = prevWasInTable
+        prevWasInTable = False
 
         pOutline = para.OutlineLevel
         If pOutline >= wdOutlineLevel1 And pOutline <= wdOutlineLevel9 Then
             currentHeadingLevel = pOutline
             inLegendBlock = False
+            legendBlockTabReady = False
         End If
 
         If isBatchRepeatExecution Then
@@ -105,6 +118,7 @@ Sub FormatIndentasiPintar()
         If Not isEq And Not IsParagraphList(para) Then
             If IsLegendHeaderParagraph(pRng.Text) Then
                 inLegendBlock = True
+                legendBlockTabReady = False
                 Set pFmt = para.Format
                 With pFmt
                     If .CharacterUnitLeftIndent <> 0 Then .CharacterUnitLeftIndent = 0
@@ -114,6 +128,9 @@ Sub FormatIndentasiPintar()
                     If .Alignment <> wdAlignParagraphLeft Then .Alignment = wdAlignParagraphLeft
                     If Abs(.LeftIndent) > INDENT_TOLERANCE Then .LeftIndent = 0
                     If Abs(.FirstLineIndent) > INDENT_TOLERANCE Then .FirstLineIndent = 0
+                    If isAfterTable Then
+                        If Abs(.SpaceBefore - 5!) > INDENT_TOLERANCE Then .SpaceBefore = 5!
+                    End If
                 End With
                 GoTo NextPara
             End If
@@ -123,17 +140,23 @@ Sub FormatIndentasiPintar()
                 If IsLegendDefinitionParagraph(pRng.Text) Then
                     If Not legendPrompted Then
                         legendPrompted = True
-                        legendTabPt = PromptKeteranganTabPt(legendCancelled)
+                        minLegendTabCm = PromptKeteranganMinTabCm(legendCancelled)
                         If legendCancelled Then GoTo CleanUpIndent
+                    End If
+                    If Not legendBlockTabReady Then
+                        legendTabPt = ComputeAutoLegendTabPt(para, minLegendTabCm)
+                        legendBlockTabReady = True
                     End If
                     FormatLegendDefinitionParagraph para, legendTabPt
                     GoTo NextPara
                 ElseIf Not IsBlankParagraphText(pRng.Text) Then
                     inLegendBlock = False
+                    legendBlockTabReady = False
                 End If
             End If
         ElseIf Not IsBlankParagraphText(pRng.Text) Then
             inLegendBlock = False
+            legendBlockTabReady = False
         End If
 
         isCalcEq = False
@@ -195,6 +218,9 @@ Sub FormatIndentasiPintar()
                 If Abs(.LeftIndent) > INDENT_TOLERANCE Then .LeftIndent = 0
                 If Abs(.FirstLineIndent - indentPt) > INDENT_TOLERANCE Then .FirstLineIndent = indentPt
             End If
+            If isAfterTable Then
+                If Abs(.SpaceBefore - 5!) > INDENT_TOLERANCE Then .SpaceBefore = 5!
+            End If
         End With
 NextPara:
     Next para
@@ -210,6 +236,18 @@ CleanUpIndent:
         MsgBox "Gagal memformat indentasi: " & errDesc, vbExclamation, "Format Indentasi"
     End If
 End Sub
+
+Private Function IsParagraphDirectlyAfterTable(ByVal para As Paragraph) As Boolean
+    On Error GoTo NotAfterTable
+    If para.Range.Information(wdWithInTable) Then Exit Function
+    Dim prevP As Paragraph
+    Set prevP = para.Previous
+    If prevP Is Nothing Then Exit Function
+    IsParagraphDirectlyAfterTable = prevP.Range.Information(wdWithInTable)
+    Exit Function
+NotAfterTable:
+    IsParagraphDirectlyAfterTable = False
+End Function
 
 Private Function GetPrecedingHeadingOutlineLevel(ByVal firstPara As Paragraph) As Long
     On Error Resume Next
@@ -260,9 +298,26 @@ Private Function IsLegendDefinitionParagraph(ByVal txt As String) As Boolean
     leftPart = Trim$(Replace(Left$(s, eqPos - 1), vbTab, " "))
     rightPart = Trim$(Mid$(s, eqPos + 1))
 
-    If Len(leftPart) = 0 Or Len(leftPart) > 15 Then Exit Function
+    If Len(leftPart) = 0 Or Len(leftPart) > 25 Then Exit Function
     If Len(rightPart) = 0 Then Exit Function
-    If InStr(leftPart, " ") > 0 Then Exit Function
+
+    Do While InStr(leftPart, "  ") > 0
+        leftPart = Replace(leftPart, "  ", " ")
+    Loop
+
+    Dim tokens As Variant
+    tokens = Split(leftPart, " ")
+    If UBound(tokens) = 0 Then
+        If Len(leftPart) > 15 Then Exit Function
+    ElseIf UBound(tokens) <= 2 Then
+        Dim k As Long
+        For k = 0 To UBound(tokens)
+            If Len(tokens(k)) > 8 Then Exit Function
+        Next k
+    Else
+        Exit Function
+    End If
+
     IsLegendDefinitionParagraph = True
 End Function
 
@@ -288,7 +343,7 @@ Private Function IsInLegendBlockAtStart(ByVal firstPara As Paragraph) As Boolean
     On Error GoTo 0
 End Function
 
-Private Function PromptKeteranganTabPt(ByRef outCancelled As Boolean) As Single
+Private Function PromptKeteranganMinTabCm(ByRef outCancelled As Boolean) As Single
     outCancelled = False
     Dim defaultCm As String
     defaultCm = GetSettingCached("Typography", "LastKeteranganTabCm", "1")
@@ -299,12 +354,12 @@ Private Function PromptKeteranganTabPt(ByRef outCancelled As Boolean) As Single
     Else
         chosenCm = InputBox( _
             "Blok 'Keterangan:' terdeteksi!" & vbCrLf & _
-            "Masukkan jarak posisi tanda '=' dari kiri (dalam cm):" & vbCrLf & _
-            "(Tekan Enter langsung untuk menggunakan nilai default " & defaultCm & " cm)", _
-            "Posisi Tab Keterangan (cm)", defaultCm)
+            "Masukkan jarak MINIMUM posisi tanda '=' dari kiri (dalam cm):" & vbCrLf & _
+            "(Otomatis bertambah +0.5 cm jika ada simbol lebih lebar; Enter untuk default " & defaultCm & " cm)", _
+            "Posisi Tab Minimum Keterangan (cm)", defaultCm)
         If StrPtr(chosenCm) = 0 Then
             outCancelled = True
-            PromptKeteranganTabPt = CentimetersToPoints(1)
+            PromptKeteranganMinTabCm = 1!
             Exit Function
         End If
         chosenCm = Trim$(chosenCm)
@@ -315,7 +370,100 @@ Private Function PromptKeteranganTabPt(ByRef outCancelled As Boolean) As Single
     Dim cmVal As Single
     cmVal = CSng(Val(Replace(chosenCm, ",", ".")))
     If cmVal <= 0.2 Or cmVal > 10 Then cmVal = 1#
-    PromptKeteranganTabPt = CentimetersToPoints(cmVal)
+    PromptKeteranganMinTabCm = cmVal
+End Function
+
+Private Function ComputeAutoLegendTabPt(ByVal anchorPara As Paragraph, ByVal minTabCm As Single) As Single
+    On Error GoTo FallbackMin
+    Dim firstDef As Paragraph
+    Set firstDef = anchorPara
+    Dim curP As Paragraph
+    Set curP = anchorPara.Previous
+    Do While Not curP Is Nothing
+        If curP.OutlineLevel <> wdOutlineLevelBodyText Then Exit Do
+        Dim txt As String
+        txt = curP.Range.Text
+        If IsBlankParagraphText(txt) Then
+            Set curP = curP.Previous
+        ElseIf IsLegendDefinitionParagraph(txt) Then
+            Set firstDef = curP
+            Set curP = curP.Previous
+        Else
+            Exit Do
+        End If
+    Loop
+
+    Dim maxWidthPt As Single
+    maxWidthPt = 0!
+    Set curP = firstDef
+    Do While Not curP Is Nothing
+        If curP.OutlineLevel <> wdOutlineLevelBodyText Then Exit Do
+        Dim fTxt As String
+        fTxt = curP.Range.Text
+        If IsBlankParagraphText(fTxt) Then
+            Set curP = curP.Next
+        ElseIf IsLegendDefinitionParagraph(fTxt) Then
+            Dim wPt As Single
+            wPt = MeasureLegendSymbolWidthPt(curP)
+            If wPt > maxWidthPt Then maxWidthPt = wPt
+            Set curP = curP.Next
+        Else
+            Exit Do
+        End If
+    Loop
+
+    Dim requiredPt As Single
+    requiredPt = maxWidthPt + CentimetersToPoints(0.12)
+    Dim tabCm As Single
+    tabCm = minTabCm
+    Do While CentimetersToPoints(tabCm) < requiredPt And tabCm < 10#
+        tabCm = tabCm + 0.5!
+    Loop
+    ComputeAutoLegendTabPt = CentimetersToPoints(tabCm)
+    Exit Function
+
+FallbackMin:
+    ComputeAutoLegendTabPt = CentimetersToPoints(minTabCm)
+End Function
+
+Private Function MeasureLegendSymbolWidthPt(ByVal para As Paragraph) As Single
+    On Error GoTo FallbackEst
+    Dim s As String
+    s = CleanParaPlainText(para.Range.Text)
+    Dim eqPos As Long
+    eqPos = InStr(1, s, "=", vbBinaryCompare)
+    If eqPos <= 1 Then Exit Function
+
+    Dim leftPart As String
+    leftPart = Trim$(Replace(Left$(s, eqPos - 1), vbTab, " "))
+
+FallbackEst:
+    Dim fontSize As Single
+    On Error Resume Next
+    fontSize = para.Range.Font.Size
+    On Error GoTo 0
+    If fontSize <= 0 Or fontSize > 72 Then fontSize = 12!
+    MeasureLegendSymbolWidthPt = EstimateSymbolWidthPt(leftPart, fontSize)
+End Function
+
+Private Function EstimateSymbolWidthPt(ByVal textStr As String, ByVal fontSize As Single) As Single
+    Dim i As Long, ch As String, total As Single
+    total = 0!
+    For i = 1 To Len(textStr)
+        ch = Mid$(textStr, i, 1)
+        If ch = " " Then
+            total = total + (0.25! * fontSize)
+        ElseIf InStr(1, "ilIjtf r.,:;!|()[]/", ch, vbBinaryCompare) > 0 Then
+            total = total + (0.28! * fontSize)
+        ElseIf InStr(1, "WMmw", ch, vbBinaryCompare) > 0 Then
+            total = total + (0.75! * fontSize)
+        ElseIf ch >= "A" And ch <= "Z" Then
+            total = total + (0.62! * fontSize)
+        Else
+            total = total + (0.45! * fontSize)
+        End If
+    Next i
+    EstimateSymbolWidthPt = total
 End Function
 
 Private Sub FormatLegendDefinitionParagraph(ByVal para As Paragraph, ByVal tabPt As Single)

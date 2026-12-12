@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-12
+
+### ⚡ Performance & Fixes
+- **Update Semua (`modCaptions.bas`)**: Optimasi `JalankanUpdateDokumen` & `UpdateNomorCepat` dengan mengunci sementara field berat (`TOC`/`TOF`/`LINK`/`EMBED`) dan objek grafik ter-link, serta menggunakan `wdNormalView` + `Options.Pagination = False` selama update agar dokumen besar tidak hang.
+- **Quick Text Caption (`capgam`, `captab`, `capgraf`, `caplam`)**: Otomatis mengganti `\r` → `\s` pada `capgraf`, langsung me-refresh `SEQ` field pada range hasil `.Insert(...)` tanpa perlu F9, serta otomatis melewati teks placeholder (`Caption`/`Grafik`) jika di sebelah kanan kursor sudah ada teks caption.
+- **Smart Indentation (`Ctrl+Shift+I`)**: Otomatis memberi `SpaceBefore = 5 pt` untuk paragraf tepat di bawah tabel, mendeteksi simbol multi-kata pada blok `Keterangan:` (seperti `a atau T = ...`), iterasi tab otomatis `+0.5 cm` dari batas minimum `1 cm`, serta menghapus panggilan layout repaginate agar tetap instan.
+
 ## [1.1.0] - 2026-12-11
 
 ### ✨ Added
