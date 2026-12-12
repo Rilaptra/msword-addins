@@ -1,4 +1,4 @@
-<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui">
+<customUI xmlns="http://schemas.microsoft.com/office/2009/07/customui" onLoad="OnRibbonLoad">
   <ribbon>
     <tabs>
       <tab id="customTab_Erzysh" label="ERZYSH TOOLS">
@@ -120,7 +120,25 @@
           </splitButton>
         </group>
 
-        <!-- Group 8: Sistem -->
+        <!-- Group 8: Erzysh Sync -->
+        <group id="grpErzyshSync" label="Erzysh Sync" imageMso="SyncNow">
+          <splitButton id="splitErzyshAccount" size="large">
+            <button id="btnErzyshAccount" getLabel="GetRibbonAccountLabel" getScreentip="GetRibbonAccountScreentip" imageMso="PersonaStatusOnline" onAction="OnRibbonButtonClick" supertip="Login 1-klik ke akun Erzysh melalui browser (OAuth 2.1 PKCE) untuk menyinkronkan Smart Notebook, tugas, dan jadwal kuliah."/>
+            <menu id="menuErzyshAccount">
+              <button id="btnErzyshLogin" label="Login / Hubungkan Akun Erzysh" imageMso="PersonaStatusOnline" onAction="OnRibbonButtonClick" screentip="Login Erzysh via Browser" supertip="Buka halaman consent Erzysh di browser default lalu kembali otomatis ke Microsoft Word."/>
+              <button id="btnErzyshManualToken" label="Atur Manual Sync Token (Fallback)" imageMso="Lock" onAction="OnRibbonButtonClick" screentip="Fallback Manual Sync Token" supertip="Masukkan Sync Token secara manual jika loopback 127.0.0.1 diblokir firewall."/>
+              <menuSeparator id="sepErzyshAuth"/>
+              <button id="btnErzyshLogout" label="Putuskan Akun (Logout)" imageMso="CancelRequest" onAction="OnRibbonButtonClick" screentip="Logout Akun Erzysh" supertip="Hapus token sesi terenkripsi DPAPI dan putuskan koneksi akun Erzysh di perangkat ini."/>
+            </menu>
+          </splitButton>
+          <button id="btnErzyshPull" label="Pull&#13;Konteks" imageMso="Refresh" size="large" onAction="OnRibbonButtonClick" screentip="Tarik Data Akademik &amp; Notebook (Ctrl+Shift+Y)" supertip="Sinkronkan catatan Smart Notebook, tugas aktif, jadwal mingguan, dan jadwal tambahan dari Erzysh Cloud."/>
+          <button id="btnErzyshInsertNote" label="Sisip Note" imageMso="TextBoxInsert" size="normal" onAction="OnRibbonButtonClick" screentip="Sisipkan Smart Notebook ke Dokumen" supertip="Pilih catatan dari Erzysh Smart Notebook dan sisipkan langsung pada posisi kursor."/>
+          <button id="btnErzyshSaveNote" label="Simpan Note" imageMso="FileSave" size="normal" onAction="OnRibbonButtonClick" screentip="Simpan Teks Terpilih ke Notebook" supertip="Kirim teks terpilih atau paragraf aktif langsung ke Erzysh Smart Notebook."/>
+          <button id="btnErzyshAIDraft" label="AI Draft Note" imageMso="SpellingAndGrammar" size="normal" onAction="OnRibbonButtonClick" screentip="AI Draft Berbasis Catatan Erzysh" supertip="Susun paragraf akademik memakai Gemini AI dengan konteks langsung dari catatan Smart Notebook."/>
+          <button id="btnErzyshHelp" label="Panduan&#13;&amp;&amp; Help" imageMso="Help" size="large" onAction="OnRibbonButtonClick" screentip="Buka Panduan Interaktif Web" supertip="Buka halaman dokumentasi &amp; Ribbon Explorer interaktif di erzysh.vercel.app/apps/msword-addins."/>
+        </group>
+
+        <!-- Group 9: Sistem -->
         <group id="grpSystem" label="Sistem" imageMso="Info">
           <button id="btnReloadWord" label="Reload&#13;Word" imageMso="Refresh" size="large" onAction="OnRibbonButtonClick" screentip="Restart &amp;&amp; Reload Word dengan Aman" supertip="Simpan dokumen aktif, tutup Word secara aman, pasang versi terbaru add-in, lalu buka kembali persis di halaman dan kursor sebelumnya."/>
           <button id="btnHotkeys" label="Setup Hotkey" imageMso="Properties" size="normal" onAction="OnRibbonButtonClick" screentip="Pasang Semua Hotkey" supertip="Pasang semua hotkey utama secara otomatis ke Normal.dotm."/>

@@ -109,6 +109,10 @@ Private Sub BindAllDefaultKeys()
     ' 11. Repeat Macro Batch (Cakupan Halaman) -> Ctrl + Shift + B
     EnsureKeyBinding "modCore.UlangiMacroBatch", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyB)
+
+    ' 12. Pull Konteks Akademik & Smart Notebook Erzysh -> Ctrl + Shift + Y
+    EnsureKeyBinding "modErzyshSync.ErzyshSyncPullContext", _
+        BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyY)
     On Error GoTo 0
 End Sub
 
@@ -150,6 +154,7 @@ Sub PasangSemuaHotkeySekaligus()
                ChrW(8226) & " Ctrl + Shift + G  ->  Sisip Caption Gambar Otomatis" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + U  ->  Perbarui Semua Nomor & Field Dokumen" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + A  ->  AI Copilot: Poles Gaya Bahasa Akademik" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + Y  ->  Erzysh Cloud: Pull Konteks & Smart Notebook" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + H  ->  Buka Pengatur Hotkey Kustom", vbInformation, "Setup Hotkey Selesai"
     End If
 End Sub

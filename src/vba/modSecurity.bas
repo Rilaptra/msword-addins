@@ -103,16 +103,32 @@ Public Function IsPremiumActive() As Boolean
 End Function
 
 Public Function CheckFeatureAccess(ByVal featureName As String) As Boolean
+    ' Always allow account linking & web help in Community Edition
+    Select Case featureName
+        Case "btnErzyshAccount", "btnErzyshLogin", "btnErzyshManualToken", "btnErzyshLogout", "btnErzyshHelp"
+            CheckFeatureAccess = True
+            Exit Function
+    End Select
+
     If IsPremiumActive() Then
         CheckFeatureAccess = True
         Exit Function
     End If
+
+    Dim displayFeature As String
+    Select Case featureName
+        Case "btnErzyshPull": displayFeature = "Erzysh Cloud Pull Konteks"
+        Case "btnErzyshInsertNote": displayFeature = "Erzysh Sisip Smart Notebook"
+        Case "btnErzyshSaveNote": displayFeature = "Erzysh Simpan ke Smart Notebook"
+        Case "btnErzyshAIDraft": displayFeature = "Erzysh AI Draft dari Note"
+        Case Else: displayFeature = featureName
+    End Select
     
     Dim hwid As String
     hwid = GetLocalHWID()
     
     MsgBox "FITUR PREMIUM TERKUNCI!" & vbCrLf & vbCrLf & _
-           "Fitur: [" & featureName & "]" & vbCrLf & _
+           "Fitur: [" & displayFeature & "]" & vbCrLf & _
            "Add-in: " & ERZYSH_APP_NAME & " v" & ERZYSH_VERSION & vbCrLf & vbCrLf & _
            "Fitur ini eksklusif untuk Pemilik (Rilaptra) atau pengguna berlisensi Pro." & vbCrLf & _
            "Perangkat ini terdeteksi sebagai: COMMUNITY EDITION" & vbCrLf & vbCrLf & _

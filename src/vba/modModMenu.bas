@@ -24,13 +24,22 @@ Sub ErzyshModMenu()
     
     Dim lastChoice As String
     lastChoice = GetSettingCached("ModMenu", "LastChoice", "1")
+
+    Dim cloudBadge As String
+    If IsErzyshConnected() Then
+        Dim cloudUser As String
+        cloudUser = GetErzyshUsername()
+        cloudBadge = "Connected (@" & IIf(Len(cloudUser) > 0, cloudUser, "Manual") & ")"
+    Else
+        cloudBadge = "Offline Mode (Belum Login)"
+    End If
     
     Dim hudText As String
     hudText = "=================================================" & vbCrLf & _
               "        == ERZYSH VBA TOOLS - MOD MENU HUD ==    " & vbCrLf & _
               "=================================================" & vbCrLf & _
               "Status: " & tierBadge & "  v" & ERZYSH_VERSION & vbCrLf & _
-              "HWID: " & hwid & vbCrLf & _
+              "Cloud : " & cloudBadge & " | HWID: " & hwid & vbCrLf & _
               "-------------------------------------------------" & vbCrLf
               
     hudText = hudText & " [TEMPLATE & DOKUMEN]" & vbCrLf & _
@@ -98,10 +107,18 @@ Sub ErzyshModMenu()
               " 48. Pasang Semua Hotkey Utama ke Normal.dotm" & vbCrLf & _
               " 49. Cek Update Rilis Terbaru di GitHub" & vbCrLf & _
               " 50. Info Lisensi Perangkat / Status HWID" & vbCrLf & _
-              " 51. Restart & Reload Word dengan Aman" & vbCrLf & _
-              IIf(tier = "OWNER", " 52. [DEV] Generate Kunci Lisensi untuk User Lain" & vbCrLf, "") & _
+              " 51. Restart & Reload Word dengan Aman" & vbCrLf
+
+    hudText = hudText & " [ERZYSH CLOUD SYNC & HELP]" & vbCrLf & _
+              " 52. Login / Status Akun Erzysh (Browser OAuth PKCE)" & vbCrLf & _
+              " 53. Pull Konteks Akademik & Smart Notebook (Ctrl+Shift+Y)" & vbCrLf & _
+              " 54. Sisipkan Catatan Smart Notebook ke Dokumen" & vbCrLf & _
+              " 55. Simpan Teks Terpilih ke Smart Notebook Erzysh" & vbCrLf & _
+              " 56. AI Draft Paragraf Berbasis Catatan Erzysh" & vbCrLf & _
+              " 57. Buka Panduan Interaktif Web (/apps/msword-addins)" & vbCrLf & _
+              IIf(tier = "OWNER", " 58. [DEV] Generate Kunci Lisensi untuk User Lain" & vbCrLf, "") & _
               "-------------------------------------------------" & vbCrLf & _
-              "Masukkan angka pilihan (1 - " & IIf(tier = "OWNER", "52", "51") & "):"
+              "Masukkan angka pilihan (1 - " & IIf(tier = "OWNER", "58", "57") & "):"
 
     Dim pilihan As String
     pilihan = InputBox(hudText, "Erzysh Mod Menu HUD", lastChoice)
@@ -181,7 +198,15 @@ Sub ErzyshModMenu()
         Case "49": CekUpdateGitHubManual
         Case "50": TampilkanStatusLisensi
         Case "51": ReloadWordAddin
-        Case "52"
+
+        ' Erzysh Cloud Sync & Help
+        Case "52": ErzyshAccountAction
+        Case "53": ErzyshSyncPullContext
+        Case "54": ErzyshInsertNoteToDoc
+        Case "55": ErzyshSaveSelectionToNote
+        Case "56": ErzyshAIDraftFromNote
+        Case "57": OpenErzyshWordHelp
+        Case "58"
             If tier = "OWNER" Then
                 ErzyshGenerateLicenseForUser
             Else

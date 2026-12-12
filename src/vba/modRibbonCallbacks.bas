@@ -6,13 +6,60 @@ Option Explicit
 '  Handles click events from customUI14.xml tab "ERZYSH TOOLS"
 ' ==============================================================================
 
+Private m_RibbonUI As Object
+
+Public Sub OnRibbonLoad(ribbon As Object)
+    On Error Resume Next
+    Set m_RibbonUI = ribbon
+    On Error GoTo 0
+End Sub
+
+Public Sub InvalidateErzyshRibbon()
+    On Error Resume Next
+    If Not m_RibbonUI Is Nothing Then
+        m_RibbonUI.InvalidateControl "btnErzyshAccount"
+        m_RibbonUI.Invalidate
+    End If
+    On Error GoTo 0
+End Sub
+
+Public Sub GetRibbonAccountLabel(control As Object, ByRef returnedVal)
+    On Error Resume Next
+    If IsErzyshConnected() Then
+        Dim uname As String
+        uname = GetErzyshUsername()
+        If Len(uname) > 0 Then
+            If Len(uname) > 12 Then uname = Left$(uname, 11) & "."
+            returnedVal = "@" & uname
+        Else
+            returnedVal = "Connected"
+        End If
+    Else
+        returnedVal = "Login" & vbCrLf & "Erzysh"
+    End If
+    On Error GoTo 0
+End Sub
+
+Public Sub GetRibbonAccountScreentip(control As Object, ByRef returnedVal)
+    On Error Resume Next
+    If IsErzyshConnected() Then
+        Dim uname As String
+        uname = GetErzyshUsername()
+        returnedVal = "Erzysh Cloud Terhubung (@" & IIf(Len(uname) > 0, uname, "Active") & ")"
+    Else
+        returnedVal = "Login 1-Klik ke Akun Erzysh"
+    End If
+    On Error GoTo 0
+End Sub
+
 Public Sub OnRibbonButtonClick(control As Object)
     If control Is Nothing Then Exit Sub
     On Error GoTo CatchRibbonErr
 
     Select Case control.Id
         Case "btnModMenu", "btnRepeat", "btnRepeatCurrentPage", "btnRepeatFromHereToEnd", _
-             "btnRepeatAllPages", "btnRepeatBatch", "btnHotkeys", "btnCheckUpdate", "btnLicenseInfo"
+             "btnRepeatAllPages", "btnRepeatBatch", "btnHotkeys", "btnCheckUpdate", "btnLicenseInfo", _
+             "btnErzyshAccount", "btnErzyshLogin", "btnErzyshManualToken", "btnErzyshLogout", "btnErzyshHelp"
             ' Unlocked in Community Edition
         Case Else
             If Not modSecurity.CheckFeatureAccess(control.Id) Then Exit Sub
@@ -91,6 +138,17 @@ Public Sub OnRibbonButtonClick(control As Object)
         Case "btnAIAbstract": AICopilotGenerateAbstrak
         Case "btnAIApiKey": AICopilotAturApiKey
         
+        ' Group: Erzysh Sync
+        Case "btnErzyshAccount": ErzyshAccountAction
+        Case "btnErzyshLogin": ErzyshLoginBrowser
+        Case "btnErzyshManualToken": ErzyshSetupManualToken
+        Case "btnErzyshLogout": ErzyshLogout
+        Case "btnErzyshPull": ErzyshSyncPullContext
+        Case "btnErzyshInsertNote": ErzyshInsertNoteToDoc
+        Case "btnErzyshSaveNote": ErzyshSaveSelectionToNote
+        Case "btnErzyshAIDraft": ErzyshAIDraftFromNote
+        Case "btnErzyshHelp": OpenErzyshWordHelp
+
         ' Group: System & License
         Case "btnReloadWord": ReloadWordAddin
         Case "btnCheckUpdate": CekUpdateGitHubManual

@@ -49,6 +49,11 @@ Sub AICopilotPolesAkademik()
 
     UpdateFastStatus "Erzysh AI Copilot: Menghubungi Gemini 3.5 Flash Lite...", True
 
+    Dim notebookCtx As String
+    If IsErzyshConnected() Then
+        notebookCtx = GetErzyshPromptContextSnippet()
+    End If
+
     Dim prompt As String
     prompt = "You are a senior academic thesis reviewer and civil engineering professor. " & _
              "Rewrite and polish the following text into standard formal academic publication style (in the same language as input, Indonesian or English). " & _
@@ -56,7 +61,8 @@ Sub AICopilotPolesAkademik()
              "1. Enhance scholarly vocabulary, sentence cohesion, and objective academic tone. " & _
              "2. Fix all grammatical, punctuation, and structural flaws. " & _
              "3. Keep all engineering symbols, numbers, references, and technical terminology unchanged. " & _
-             "4. Return ONLY the polished text. Do NOT include greetings, preamble, quotes, or markdown backticks." & vbCrLf & vbCrLf & _
+             "4. Return ONLY the polished text. Do NOT include greetings, preamble, quotes, or markdown backticks." & vbCrLf & _
+             IIf(Len(notebookCtx) > 0, vbCrLf & "Relevant User Research Context (Erzysh Smart Notebook):" & vbCrLf & notebookCtx & vbCrLf, "") & vbCrLf & _
              "Original Text:" & vbCrLf & originalText
 
     Dim responseText As String
@@ -307,13 +313,19 @@ Sub AICopilotGenerateAbstrak()
 
     UpdateFastStatus "Erzysh AI Copilot: Menyusun abstrak terstruktur skripsi...", True
 
+    Dim absCtx As String
+    If IsErzyshConnected() Then
+        absCtx = GetErzyshPromptContextSnippet()
+    End If
+
     Dim prompt As String
     prompt = "Based on the provided thesis excerpt, write a professional, structured academic abstract in Indonesian (approximately 200-250 words) followed by 5 relevant keywords. " & _
              "Structure must cover: Background & Problem, Objective, Methodology & Testing, Key Results & Quantified Findings, and Conclusion. " & _
              "Format: " & vbCrLf & _
              "ABSTRAK" & vbCrLf & _
              "[Abstract paragraph]" & vbCrLf & _
-             "Kata Kunci: [5 keywords]" & vbCrLf & vbCrLf & _
+             "Kata Kunci: [5 keywords]" & vbCrLf & _
+             IIf(Len(absCtx) > 0, vbCrLf & "Additional Research Notes (Erzysh Smart Notebook):" & vbCrLf & absCtx & vbCrLf, "") & vbCrLf & _
              "Excerpt:" & vbCrLf & srcText
 
     Dim abstractResult As String
@@ -423,8 +435,18 @@ Sub AICopilotAturApiKey()
 End Sub
 
 ' ==============================================================================
-' 7. LOW-LEVEL HTTP CALL TO GEMINI REST API
+' 7. SHARED PUBLIC GEMINI WRAPPER & LOW-LEVEL HTTP CALL
 ' ==============================================================================
+Public Function CallGeminiWithPrompt(ByVal promptText As String, Optional ByVal statusMsg As String = "Erzysh AI Copilot: Menghubungi Gemini...") As String
+    Dim apiKey As String
+    apiKey = GetGeminiApiKey(True)
+    If Len(apiKey) = 0 Then Exit Function
+
+    UpdateFastStatus statusMsg, True
+    CallGeminiWithPrompt = Trim$(CallGeminiAPI(apiKey, promptText))
+    UpdateFastStatus "", True
+End Function
+
 Private Function CallGeminiAPI(ByVal apiKey As String, ByVal promptText As String) As String
     On Error GoTo CatchErr
     

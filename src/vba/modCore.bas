@@ -8,7 +8,7 @@ Option Explicit
 ' ==============================================================================
 
 Public Const ERZYSH_APP_NAME As String = "Erzysh VBA Tools"
-Public Const ERZYSH_VERSION As String = "1.1.1"
+Public Const ERZYSH_VERSION As String = "1.2.0"
 Public Const GITHUB_REPO_OWNER As String = "Rilaptra"
 Public Const GITHUB_REPO_NAME As String = "msword-addins"
 
@@ -353,6 +353,17 @@ Private Sub JalankanMacroByName(ByVal macroName As String)
         Case "AICopilotPeriksaTataBahasa": AICopilotPeriksaTataBahasa
         Case "AICopilotGenerateAbstrak": AICopilotGenerateAbstrak
         
+        ' Erzysh Cloud Sync
+        Case "ErzyshAccountAction": ErzyshAccountAction
+        Case "ErzyshLoginBrowser": ErzyshLoginBrowser
+        Case "ErzyshLogout": ErzyshLogout
+        Case "ErzyshSyncPullContext": ErzyshSyncPullContext
+        Case "ErzyshInsertNoteToDoc": ErzyshInsertNoteToDoc
+        Case "ErzyshSaveSelectionToNote": ErzyshSaveSelectionToNote
+        Case "ErzyshAIDraftFromNote": ErzyshAIDraftFromNote
+        Case "ErzyshSetupManualToken": ErzyshSetupManualToken
+        Case "OpenErzyshWordHelp": OpenErzyshWordHelp
+
         ' System & Menu
         Case "ErzyshModMenu": ErzyshModMenu
         Case "HotkeyManager": HotkeyManager

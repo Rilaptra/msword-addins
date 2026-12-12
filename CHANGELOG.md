@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2025-05-18
+
+### ✨ Added
+- ☁️ Erzysh Cloud Sync & OAuth 2.1 PKCE 1-click browser authentication (`modErzyshAuth.bas`, `scripts/erzysh-auth-helper.ps1`).
+- 📓 Smart Notebook integration allowing context pull, note insertion, and direct saving from Word (`modErzyshSync.bas`).
+- 🤖 Enhanced AI Copilot to automatically ingest Erzysh research notes into polishing and abstract generation prompts.
+- 🎨 New Ribbon tab group (`grpErzyshSync`) and updated Mod Menu HUD actions (options 52–57).
+- ⌨️ New global shortcut `Ctrl + Shift + Y` for pulling Erzysh cloud context.
+
 ## [1.1.1] - 2026-12-12
 
 ### ⚡ Performance & Fixes

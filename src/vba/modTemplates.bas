@@ -312,13 +312,19 @@ Private Sub AppendRangeText(ByVal rng As Range, ByVal txt As String, _
 End Sub
 
 Private Sub SisipKontenCover(ByVal rng As Range)
-    ' 1. Judul Skripsi
-    AppendRangeText rng, "ANALISIS PERILAKU STRUKTUR DAN SAMBUNGAN BAJA" & vbCr & _
-                         "DENGAN METODE ELEMEN HINGGA BERBASIS TEKNIK" & vbCr & vbCr, _
+    Dim coverTitle As String
+    Dim coverCourse As String
+    Dim coverAuthor As String
+    coverTitle = UCase$(GetCachedErzyshMeta("Title", "ANALISIS PERILAKU STRUKTUR DAN SAMBUNGAN BAJA" & vbCr & "DENGAN METODE ELEMEN HINGGA BERBASIS TEKNIK"))
+    coverCourse = GetCachedErzyshMeta("Course", "")
+    coverAuthor = GetCachedErzyshMeta("Author", "SHEVA RIZQI ALAPTRA")
+
+    ' 1. Judul Skripsi / Laporan
+    AppendRangeText rng, coverTitle & vbCr & vbCr, _
         wdAlignParagraphCenter, "Times New Roman", 14, 1, 0, 0, 0, 0, 0, wdLineSpaceSingle
 
     ' 2. Jenis Karya
-    AppendRangeText rng, "SKRIPSI" & vbCr & vbCr, _
+    AppendRangeText rng, IIf(Len(coverCourse) > 0, "LAPORAN / SKRIPSI — " & UCase$(coverCourse), "SKRIPSI") & vbCr & vbCr, _
         wdAlignParagraphCenter, "Times New Roman", 12, 1, 0, 0, 0, 0, 0, wdLineSpaceSingle
 
     ' 3. Keterangan Pengajuan
@@ -332,13 +338,13 @@ Private Sub SisipKontenCover(ByVal rng As Range)
     ' 5. Nama dan NIM Mahasiswa
     AppendRangeText rng, "Disusun oleh:" & vbCr, _
         wdAlignParagraphCenter, "Times New Roman", 12, 0, 0, 0, 0, 0, 0, wdLineSpaceSingle
-    AppendRangeText rng, "SHEVA RIZQI ALAPTRA" & vbCr & "NIM: 21010120140001" & vbCr & vbCr & vbCr, _
+    AppendRangeText rng, coverAuthor & vbCr & "NIM: 21010120140001" & vbCr & vbCr & vbCr, _
         wdAlignParagraphCenter, "Times New Roman", 12, 1, 0, 0, 0, 0, 0, wdLineSpaceSingle
 
     ' 6. Fakultas dan Universitas
-    AppendRangeText rng, "DEPARTEMEN TEKNIK SIPIL" & vbCr & _
+    AppendRangeText rng, "JURUSAN TEKNIK SIPIL" & vbCr & _
                          "FAKULTAS TEKNIK" & vbCr & _
-                         "UNIVERSITAS NEGERI INDONESIA" & vbCr & _
+                         "UNIVERSITAS TIDAR" & vbCr & _
                          CStr(Year(Date)), _
         wdAlignParagraphCenter, "Times New Roman", 13, 1, 0, 0, 0, 0, 0, wdLineSpaceSingle
 End Sub
