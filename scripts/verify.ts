@@ -190,6 +190,19 @@ export async function runVerification(): Promise<boolean> {
       return false;
     }
 
+    // Ensure all Ribbon control id="..." attributes are globally unique
+    const allIds = [...ribbonXml.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+    const seenIds = new Set<string>();
+    for (const cid of allIds) {
+      if (seenIds.has(cid)) {
+        error(
+          `[Gate 2] Duplicate Ribbon XML id="${cid}" detected! Word rejects the entire customUI14.xml if any id is duplicated.`,
+        );
+        return false;
+      }
+      seenIds.add(cid);
+    }
+
     // Ensure no <button> directly inside <splitButton> has a size= attribute
     const splitBlocks =
       ribbonXml.match(/<splitButton\b[\s\S]*?<\/splitButton>/g) ?? [];

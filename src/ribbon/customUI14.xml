@@ -74,8 +74,6 @@
               <button id="btnEqAlignEquals" label="Sejajarkan '=' Equation" imageMso="AlignLeft" onAction="OnRibbonButtonClick" screentip="Sejajarkan '=' Multi-Baris" supertip="Gabungkan beberapa baris equation terpilih menjadi blok perhitungan rapi dengan tanda '=' lurus vertikal (dan indent 1 / 1,25 cm sesuai heading)."/>
             </menu>
           </splitButton>
-          <button id="btnCopyFormat" label="Copy Format" imageMso="FormatPainter" size="normal" onAction="OnRibbonButtonClick" screentip="Copy Format Lintas Window (Ctrl+Shift+C)" supertip="Salin format gambar (ukuran, crop, border, alignment), teks/paragraf, atau tabel ke clipboard lintas window."/>
-          <button id="btnPasteFormat" label="Paste Format" imageMso="Paste" size="normal" onAction="OnRibbonButtonClick" screentip="Paste Format Lintas Window (Ctrl+Shift+V)" supertip="Terapkan format yang disalin ke gambar (dengan pilihan mode ukuran), teks/paragraf, atau tabel di window mana pun."/>
         </group>
 
         <!-- Group 5: Tata Letak -->
@@ -129,8 +127,6 @@
               <button id="btnAIApiKey" label="Setup Gemini API Key" imageMso="Lock" onAction="OnRibbonButtonClick" screentip="Konfigurasi API Key" supertip="Atur atau ubah Google AI Studio Gemini API Key Anda."/>
             </menu>
           </splitButton>
-          <button id="btnCopyFormat" label="Copy Format" imageMso="FormatPainter" size="normal" onAction="OnRibbonButtonClick" screentip="Copy Format Lintas Window (Ctrl+Shift+C)" supertip="Salin format gambar (ukuran, crop, border, alignment), teks/paragraf, atau tabel ke clipboard lintas window."/>
-          <button id="btnPasteFormat" label="Paste Format" imageMso="Paste" size="normal" onAction="OnRibbonButtonClick" screentip="Paste Format Lintas Window (Ctrl+Shift+V)" supertip="Terapkan format yang disalin ke gambar (dengan pilihan mode ukuran), teks/paragraf, atau tabel di window mana pun."/>
         </group>
 
         <!-- Group 8: Erzysh Sync -->
