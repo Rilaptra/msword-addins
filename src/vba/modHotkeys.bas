@@ -90,9 +90,13 @@ Private Sub BindAllDefaultKeys()
     EnsureKeyBinding "modCaptions.SisipCaptionGambar", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyG)
 
-    ' Lepaskan override macro lama pada Ctrl+Shift+C dan Ctrl+Shift+V jika pernah terpasang
-    ReleaseReservedKeyIfMacro BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyC)
-    ReleaseReservedKeyIfMacro BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyV)
+    ' 7a. Copy Format Lintas Window -> Ctrl + Shift + C
+    EnsureKeyBinding "modFormatPainter.SalinFormatPintar", _
+        BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyC)
+
+    ' 7b. Paste Format Lintas Window -> Ctrl + Shift + V
+    EnsureKeyBinding "modFormatPainter.TempelFormatPintar", _
+        BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyV)
 
     ' 8. Update Semua Nomor & Field -> Ctrl + Shift + U
     EnsureKeyBinding "modCaptions.UpdateSemuaNomorDokumen", _
@@ -155,6 +159,8 @@ Sub PasangSemuaHotkeySekaligus()
                ChrW(8226) & " Ctrl + Shift + I  ->  Indentasi Pintar (Teks) / Paste Format Gambar (Jika Gambar Aktif)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + R  ->  Repeat Macro Terakhir ala AutoCAD (Tanpa Prompt)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + B  ->  Repeat Macro Batch (1 Halaman / Halaman Ini s/d Selesai / Semua)" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + C  ->  Copy Format Lintas Window (Gambar, Teks, Tabel)" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + V  ->  Paste Format Lintas Window (Gambar, Teks, Tabel)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + G  ->  Sisip Caption Gambar Otomatis" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + U  ->  Perbarui Semua Nomor & Field Dokumen" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + A  ->  AI Copilot: Poles Gaya Bahasa Akademik" & vbCrLf & _
@@ -221,7 +227,7 @@ Sub HotkeyManager()
     End If
 
     If keyChar = "C" Or keyChar = "V" Then
-        MsgBox "Ctrl+Shift+C dan Ctrl+Shift+V dicadangkan untuk Copy/Paste Format (Format Painter) bawaan Word!", vbExclamation, "Batal"
+        MsgBox "Ctrl+Shift+C dan Ctrl+Shift+V sudah dipakai untuk Copy/Paste Format Lintas Window (SalinFormatPintar / TempelFormatPintar)!", vbExclamation, "Info"
         Exit Sub
     End If
 

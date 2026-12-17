@@ -330,6 +330,8 @@ Private Sub JalankanMacroByName(ByVal macroName As String)
         Case "SejajarkanTandaSamaDenganEquation": SejajarkanTandaSamaDenganEquation
         
         ' Typography, Images & Margins
+        Case "SalinFormatPintar": SalinFormatPintar
+        Case "TempelFormatPintar": TempelFormatPintar
         Case "FormatIndentasiPintar": FormatIndentasiPintar
         Case "CopyFormatGambar": CopyFormatGambar
         Case "PasteFormatGambar": PasteFormatGambar

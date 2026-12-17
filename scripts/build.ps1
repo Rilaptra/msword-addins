@@ -207,13 +207,17 @@ try {
     $componentCount = $docVerify.VBProject.VBComponents.Count
     $word.CustomizationContext = $docVerify
     $kbCount = $word.KeyBindings.Count
-    if ($kbCount -lt 11) {
-        throw "Expected at least 11 baked KeyBindings in .dotm, found $kbCount"
+    if ($kbCount -lt 13) {
+        throw "Expected at least 13 baked KeyBindings in .dotm, found $kbCount"
     }
+    $hasCopyFmt = $false
+    $hasPasteFmt = $false
     foreach ($kb in $word.KeyBindings) {
-        if ($kb.KeyString -eq "Ctrl+Shift+C" -or $kb.KeyString -eq "Ctrl+Shift+V") {
-            throw "Reserved shortcut $($kb.KeyString) must not be overridden by add-in!"
-        }
+        if ($kb.KeyString -eq "Ctrl+Shift+C") { $hasCopyFmt = $true }
+        if ($kb.KeyString -eq "Ctrl+Shift+V") { $hasPasteFmt = $true }
+    }
+    if (-not $hasCopyFmt -or -not $hasPasteFmt) {
+        throw "Expected Ctrl+Shift+C and Ctrl+Shift+V Format Painter hotkeys to be baked into .dotm!"
     }
     $docVerify.Close(0)
     [System.Runtime.Interopservices.Marshal]::ReleaseComObject($docVerify) | Out-Null

@@ -58,7 +58,7 @@ Public Sub OnRibbonButtonClick(control As Object)
 
     Select Case control.Id
         Case "btnModMenu", "btnRepeat", "btnRepeatCurrentPage", "btnRepeatFromHereToEnd", _
-             "btnRepeatAllPages", "btnRepeatBatch", "btnHotkeys", "btnCheckUpdate", "btnLicenseInfo", _
+             "btnRepeatAllPages", "btnRepeatBatch", "btnCopyFormat", "btnPasteFormat", "btnHotkeys", "btnCheckUpdate", "btnLicenseInfo", _
              "btnErzyshAccount", "btnErzyshLogin", "btnErzyshManualToken", "btnErzyshLogout", "btnErzyshHelp"
             ' Unlocked in Community Edition
         Case Else
@@ -73,6 +73,8 @@ Public Sub OnRibbonButtonClick(control As Object)
         Case "btnRepeatFromHereToEnd": UlangiMacroHalamanIniSampaiSelesai
         Case "btnRepeatAllPages": UlangiMacroSemuaHalaman
         Case "btnRepeatBatch": UlangiMacroBatch
+        Case "btnCopyFormat": SalinFormatPintar
+        Case "btnPasteFormat": TempelFormatPintar
         Case "btnHotkeys": PasangSemuaHotkeySekaligus
         
         ' Group: Template Skripsi

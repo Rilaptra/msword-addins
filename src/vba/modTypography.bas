@@ -270,7 +270,11 @@ Private Function CleanParaPlainText(ByVal txt As String) As String
     s = Replace(txt, vbCr, "")
     s = Replace(s, vbLf, "")
     s = Replace(s, Chr$(7), "")
-    s = Replace(s, Chr$(160), " ")
+    s = Replace(s, Chr$(11), " ")
+    s = Replace(s, vbTab, " ")
+    s = Replace(s, ChrW$(160), " ")
+    s = Replace(s, ChrW$(&H200B), "")
+    s = Replace(s, ChrW$(&HFEFF), "")
     CleanParaPlainText = Trim$(s)
 End Function
 
