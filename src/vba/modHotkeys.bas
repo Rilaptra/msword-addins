@@ -30,6 +30,11 @@ Public Sub PasangHotkeySilent()
     CustomizationContext = GetAddonCustomizationContext()
     BindAllDefaultKeys
 
+    ' Also bind in NormalTemplate so built-in CopyFormat/PasteFormat (Ctrl+Shift+C/V)
+    ' do not shadow the add-in's keybindings, while preserving NormalTemplate.Saved.
+    CustomizationContext = NormalTemplate
+    BindAllDefaultKeys
+
     ThisDocument.Saved = wasSaved
     NormalTemplate.Saved = normSaved
     On Error GoTo 0
@@ -140,6 +145,11 @@ Sub PasangSemuaHotkeySekaligus()
     ' One-click setup: Automatically binds all main macros to both Add-in and NormalTemplate
     On Error Resume Next
     CustomizationContext = GetAddonCustomizationContext()
+    BindAllDefaultKeys
+
+    ' Also bind in NormalTemplate so built-in CopyFormat/PasteFormat (Ctrl+Shift+C/V)
+    ' do not shadow the add-in's keybindings, while preserving NormalTemplate.Saved.
+    CustomizationContext = NormalTemplate
     BindAllDefaultKeys
     ThisDocument.Saved = True
 
