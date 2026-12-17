@@ -1,5 +1,5 @@
-### msword-addins v1.0.9
+### msword-addins v1.3.0
 
-- Modified 3 file(s) without public API additions or removals
+- **New:** Added new module/feature file: src/vba/modImages.bas
 
 See `CHANGELOG.md` for full details.

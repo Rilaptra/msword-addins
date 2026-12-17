@@ -113,6 +113,9 @@ Public Sub OnRibbonButtonClick(control As Object)
         
         ' Group: Typography & Layout
         Case "btnIndentSmart": FormatIndentasiPintar
+        Case "btnImgCopyFmt": CopyFormatGambar
+        Case "btnImgPasteFmt": PasteFormatGambar
+        Case "btnImgSizeMode": AturModeUkuranGambar
         Case "btnMarginsSkripsi": SetMarginSkripsiStandard
         Case "btnMargins3333": SetMarginStandard3333
         Case "btnCleanSpacing": RapikanSpasiDanFormat

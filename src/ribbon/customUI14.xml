@@ -76,7 +76,14 @@
 
         <!-- Group 5: Tata Letak -->
         <group id="grpTypography" label="Tata Letak" imageMso="IndentIncreaseWord">
-          <button id="btnIndentSmart" label="Indentasi&#13;1 cm" imageMso="IndentIncreaseWord" size="large" onAction="OnRibbonButtonClick" screentip="Format Indentasi Pintar (Ctrl+Shift+I)" supertip="Mendeteksi tipe paragraf &amp;&amp; level heading secara cerdas: List (Hanging), Rumus Tunggal (Tengah), Perhitungan Multi-baris/List (Kiri 1/1,25 cm), Blok Keterangan (Tab '=' lurus), dan Paragraf Biasa (First Line 1/1,25 cm)."/>
+          <button id="btnIndentSmart" label="Indentasi&#13;1 cm" imageMso="IndentIncreaseWord" size="large" onAction="OnRibbonButtonClick" screentip="Indentasi Pintar / Paste Format Gambar (Ctrl+Shift+I)" supertip="Untuk teks: format indentasi cerdas (List, Rumus, Keterangan, Paragraf). Jika gambar atau baris gambar terseleksi, Ctrl+Shift+I otomatis menempelkan format gambar yang disalin."/>
+          <splitButton id="splitImageFmt" size="large">
+            <button id="btnImgCopyFmt" label="Copy Format&#13;Gambar" imageMso="PictureChange" onAction="OnRibbonButtonClick" screentip="Copy Format Gambar (Ctrl+Shift+P)" supertip="Salin Alignment, Indent, Wrap Text, dan Width/Height (dengan opsi pilih W/H &amp;&amp; Lock Aspect Ratio) dari gambar terpilih atau baris saat ini."/>
+            <menu id="menuImageFmt">
+              <button id="btnImgPasteFmt" label="Paste Format Gambar (Ctrl+Shift+I)" imageMso="Paste" onAction="OnRibbonButtonClick" screentip="Paste Format Gambar (Ctrl+Shift+I)" supertip="Terapkan Alignment, Indent, Wrap Text, serta Width/Height proporsional (Lock Aspect Ratio ON) ke gambar yang diseleksi/diblok."/>
+              <button id="btnImgSizeMode" label="Pilih Mode Ukuran (Width / Height)..." imageMso="PictureResetAndSize" onAction="OnRibbonButtonClick" screentip="Ubah Mode Dimensi Gambar" supertip="Ganti pilihan ukuran yang akan di-paste (Samakan Width, Samakan Height, Tanpa Resize, atau nilai cm kustom)."/>
+            </menu>
+          </splitButton>
           <menu id="menuMargins" label="Atur Margin" imageMso="PageMarginsGallery" size="normal">
             <button id="btnMarginsSkripsi" label="Margin Skripsi (4-4-3-3)" imageMso="PageMarginsGallery" onAction="OnRibbonButtonClick" screentip="Margin Skripsi Standard A4" supertip="Atur batas halaman standard skripsi/karya ilmiah: Kiri 4cm, Atas 4cm, Kanan 3cm, Bawah 3cm."/>
             <button id="btnMargins3333" label="Margin Standard (3-3-3-3)" imageMso="PageSizeGallery" onAction="OnRibbonButtonClick" screentip="Margin Standard 3 cm" supertip="Atur margin A4 sama rata 3 cm di setiap sisi."/>

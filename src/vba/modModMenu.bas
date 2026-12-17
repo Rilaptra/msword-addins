@@ -116,9 +116,13 @@ Sub ErzyshModMenu()
               " 55. Simpan Teks Terpilih ke Smart Notebook Erzysh" & vbCrLf & _
               " 56. AI Draft Paragraf Berbasis Catatan Erzysh" & vbCrLf & _
               " 57. Buka Panduan Interaktif Web (/apps/msword-addins)" & vbCrLf & _
-              IIf(tier = "OWNER", " 58. [DEV] Generate Kunci Lisensi untuk User Lain" & vbCrLf, "") & _
+              " [FORMAT GAMBAR]" & vbCrLf & _
+              " 58. Copy Format Gambar (Ctrl+Shift+P)" & vbCrLf & _
+              " 59. Paste Format Gambar (Ctrl+Shift+I)" & vbCrLf & _
+              " 60. Pilih Mode Ukuran Gambar (Width / Height)" & vbCrLf & _
+              IIf(tier = "OWNER", " 61. [DEV] Generate Kunci Lisensi untuk User Lain" & vbCrLf, "") & _
               "-------------------------------------------------" & vbCrLf & _
-              "Masukkan angka pilihan (1 - " & IIf(tier = "OWNER", "58", "57") & "):"
+              "Masukkan angka pilihan (1 - " & IIf(tier = "OWNER", "61", "60") & "):"
 
     Dim pilihan As String
     pilihan = InputBox(hudText, "Erzysh Mod Menu HUD", lastChoice)
@@ -206,7 +210,13 @@ Sub ErzyshModMenu()
         Case "55": ErzyshSaveSelectionToNote
         Case "56": ErzyshAIDraftFromNote
         Case "57": OpenErzyshWordHelp
-        Case "58"
+
+        ' Format Gambar
+        Case "58": CopyFormatGambar
+        Case "59": PasteFormatGambar
+        Case "60": AturModeUkuranGambar
+
+        Case "61"
             If tier = "OWNER" Then
                 ErzyshGenerateLicenseForUser
             Else

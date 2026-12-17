@@ -5,9 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-17
+
+### ✨ Added
+
+- Added new module/feature file: src/vba/modImages.bas.
+
 ## [1.2.0] - 2025-05-18
 
 ### ✨ Added
+
 - ☁️ Erzysh Cloud Sync & OAuth 2.1 PKCE 1-click browser authentication (`modErzyshAuth.bas`, `scripts/erzysh-auth-helper.ps1`).
 - 📓 Smart Notebook integration allowing context pull, note insertion, and direct saving from Word (`modErzyshSync.bas`).
 - 🤖 Enhanced AI Copilot to automatically ingest Erzysh research notes into polishing and abstract generation prompts.
@@ -17,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.1.1] - 2026-12-12
 
 ### ⚡ Performance & Fixes
+
 - **Update Semua (`modCaptions.bas`)**: Optimasi `JalankanUpdateDokumen` & `UpdateNomorCepat` dengan mengunci sementara field berat (`TOC`/`TOF`/`LINK`/`EMBED`) dan objek grafik ter-link, serta menggunakan `wdNormalView` + `Options.Pagination = False` selama update agar dokumen besar tidak hang.
 - **Quick Text Caption (`capgam`, `captab`, `capgraf`, `caplam`)**: Otomatis mengganti `\r` → `\s` pada `capgraf`, langsung me-refresh `SEQ` field pada range hasil `.Insert(...)` tanpa perlu F9, serta otomatis melewati teks placeholder (`Caption`/`Grafik`) jika di sebelah kanan kursor sudah ada teks caption.
 - **Smart Indentation (`Ctrl+Shift+I`)**: Otomatis memberi `SpaceBefore = 5 pt` untuk paragraf tepat di bawah tabel, mendeteksi simbol multi-kata pada blok `Keterangan:` (seperti `a atau T = ...`), iterasi tab otomatis `+0.5 cm` dari batas minimum `1 cm`, serta menghapus panggilan layout repaginate agar tetap instan.
@@ -24,16 +32,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.1.0] - 2026-12-11
 
 ### ✨ Added
+
 - **Quick Text Caption Integration (`Normal.dotm`)**: Menu **Caption & Nomor** kini menggunakan Quick Text & style kustom (`capgam`, `captab`, `capgraf`, `caplam`, `caprum`, `sumber`) secara langsung dengan fallback otomatis.
-- **Tabel Rumus 3 Kolom (`caprum`)**: `Cap Rumus` kini menyisipkan tabel 1×3 tanpa border dengan semua sel rata tengah (horizontal & vertikal), nomor `(Bab.No)` ber-style `caprum`, serta input judul rumus opsional (default `Persamaan (x.y)`) berformat tersembunyi (*Hidden*) yang hanya muncul di Daftar Rumus.
+- **Tabel Rumus 3 Kolom (`caprum`)**: `Cap Rumus` kini menyisipkan tabel 1×3 tanpa border dengan semua sel rata tengah (horizontal & vertikal), nomor `(Bab.No)` ber-style `caprum`, serta input judul rumus opsional (default `Persamaan (x.y)`) berformat tersembunyi (_Hidden_) yang hanya muncul di Daftar Rumus.
 - **Popup CHANGELOG Pasca-Update**: Setelah pembaruan add-in, Word otomatis menampilkan jendela daftar perubahan dari versi sebelumnya hingga versi saat ini (diambil dari `CHANGELOG.md` GitHub dengan fallback catatan rilis lokal).
 
 ### 🔧 Changed
+
 - **Masa Aktif Lisensi 24 Jam**: Lisensi kini berlaku selama 24 jam (1 hari) dan tetap tersimpan saat Word ditutup/dibuka ulang, dilengkapi tampilan sisa masa aktif di dialog Status Lisensi.
 
 ## [1.0.10] - 2026-12-11
 
 ### 🚀 Updated
+
 - Maintenance update and routine enhancements.
 
 ## [1.0.9] - 2026-12-11

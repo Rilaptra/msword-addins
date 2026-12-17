@@ -8,7 +8,7 @@ Option Explicit
 ' ==============================================================================
 
 Public Const ERZYSH_APP_NAME As String = "Erzysh VBA Tools"
-Public Const ERZYSH_VERSION As String = "1.2.0"
+Public Const ERZYSH_VERSION As String = "1.3.0"
 Public Const GITHUB_REPO_OWNER As String = "Rilaptra"
 Public Const GITHUB_REPO_NAME As String = "msword-addins"
 
@@ -329,8 +329,12 @@ Private Sub JalankanMacroByName(ByVal macroName As String)
         Case "NomoriPersamaanTepiKanan": NomoriPersamaanTepiKanan
         Case "SejajarkanTandaSamaDenganEquation": SejajarkanTandaSamaDenganEquation
         
-        ' Typography & Margins
+        ' Typography, Images & Margins
         Case "FormatIndentasiPintar": FormatIndentasiPintar
+        Case "CopyFormatGambar": CopyFormatGambar
+        Case "PasteFormatGambar": PasteFormatGambar
+        Case "AturModeUkuranGambar": AturModeUkuranGambar
+        Case "SmartIndentOrPasteImageFormat": SmartIndentOrPasteImageFormat
         Case "SetMarginSkripsiStandard": SetMarginSkripsiStandard
         Case "SetMarginStandard3333": SetMarginStandard3333
         Case "RapikanSpasiDanFormat": RapikanSpasiDanFormat
@@ -564,8 +568,8 @@ Public Sub UlangiMacroDenganCakupan(ByVal scopeMode As String)
                 processedCount = processedCount + 1
             Next omIdx
 
-        ' Range / Paragraph / Multi-Equation macros
-        Case "FormatIndentasiPintar", "FormatEquationTNR", "ConvertLatexMarkdown", _
+        ' Range / Paragraph / Multi-Equation / Image macros
+        Case "FormatIndentasiPintar", "PasteFormatGambar", "FormatEquationTNR", "ConvertLatexMarkdown", _
              "RapikanSpasiDanFormat", "NonBreakingSpaceSatuanTeknik", _
              "FormatHeading1Bab", "FormatHeading2SubBab", "FormatHeading3SubSubBab", _
              "AICopilotPolesAkademik", "AICopilotTeksKeLatex", "AICopilotTerjemahkanAbstrak", _

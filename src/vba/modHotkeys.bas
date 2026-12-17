@@ -74,8 +74,8 @@ Private Sub BindAllDefaultKeys()
     EnsureKeyBinding "modEquations.ConvertLatexMarkdown", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyL)
 
-    ' 4. Format Indentasi Pintar -> Ctrl + Shift + I
-    EnsureKeyBinding "modTypography.FormatIndentasiPintar", _
+    ' 4. Format Indentasi Pintar / Paste Format Gambar (Kontekstual) -> Ctrl + Shift + I
+    EnsureKeyBinding "modImages.SmartIndentOrPasteImageFormat", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyI)
 
     ' 5. Repeat Macro Terakhir (Ala AutoCAD) -> Ctrl + Shift + R
@@ -113,6 +113,10 @@ Private Sub BindAllDefaultKeys()
     ' 12. Pull Konteks Akademik & Smart Notebook Erzysh -> Ctrl + Shift + Y
     EnsureKeyBinding "modErzyshSync.ErzyshSyncPullContext", _
         BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyY)
+
+    ' 13. Copy Format Gambar -> Ctrl + Shift + P (Picture; Paste via Ctrl+Shift+I)
+    EnsureKeyBinding "modImages.CopyFormatGambar", _
+        BuildKeyCode(wdKeyControl, wdKeyShift, wdKeyP)
     On Error GoTo 0
 End Sub
 
@@ -148,12 +152,13 @@ Sub PasangSemuaHotkeySekaligus()
                ChrW(8226) & " Ctrl + Shift + T  ->  Format Tabel BJ 41" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + E  ->  Format Equation (TNR/Cambria & Inline/Display)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + L  ->  Konversi Instan LaTeX ke Equation" & vbCrLf & _
-               ChrW(8226) & " Ctrl + Shift + I  ->  Format Indentasi Pintar (List=1cm, Equation=Left 1cm, Paragraf=1cm)" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + I  ->  Indentasi Pintar (Teks) / Paste Format Gambar (Jika Gambar Aktif)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + R  ->  Repeat Macro Terakhir ala AutoCAD (Tanpa Prompt)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + B  ->  Repeat Macro Batch (1 Halaman / Halaman Ini s/d Selesai / Semua)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + G  ->  Sisip Caption Gambar Otomatis" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + U  ->  Perbarui Semua Nomor & Field Dokumen" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + A  ->  AI Copilot: Poles Gaya Bahasa Akademik" & vbCrLf & _
+               ChrW(8226) & " Ctrl + Shift + P  ->  Copy Format Gambar (Alignment, Indent, W/H, Wrap Text)" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + Y  ->  Erzysh Cloud: Pull Konteks & Smart Notebook" & vbCrLf & _
                ChrW(8226) & " Ctrl + Shift + H  ->  Buka Pengatur Hotkey Kustom", vbInformation, "Setup Hotkey Selesai"
     End If
@@ -172,14 +177,15 @@ Sub HotkeyManager()
         "1. ErzyshModMenu (Mod Menu HUD Pusat)" & vbCrLf & _
         "2. FormatTabelTeknik (Macro Format Tabel BJ 41)" & vbCrLf & _
         "3. FormatEquationTNR (Auto-LaTeX + Format Equation)" & vbCrLf & _
-        "4. FormatIndentasiPintar (Macro Indentasi 1 cm)" & vbCrLf & _
+        "4. SmartIndentOrPasteImageFormat (Indentasi 1 cm / Paste Format Gambar)" & vbCrLf & _
         "5. ConvertLatexMarkdown (Konversi Instan LaTeX)" & vbCrLf & _
         "6. UlangiMacroTerakhir (Repeat Command Terakhir)" & vbCrLf & _
         "7. UlangiMacroBatch (Repeat per Cakupan Halaman)" & vbCrLf & _
         "8. UpdateSemuaNomorDokumen (Update Field Dokumen)" & vbCrLf & _
         "9. AICopilotPolesAkademik (AI Poles Gaya Akademik)" & vbCrLf & _
-        "10. Ketik manual nama macro lain..." & vbCrLf & vbCrLf & _
-        "Ketik angka pilihan (1 - 10):", "Hotkey Manager", "1")
+        "10. CopyFormatGambar (Salin Format Gambar)" & vbCrLf & _
+        "11. Ketik manual nama macro lain..." & vbCrLf & vbCrLf & _
+        "Ketik angka pilihan (1 - 11):", "Hotkey Manager", "1")
 
     If Len(Trim$(menuPilihan)) = 0 Then Exit Sub
 
@@ -187,13 +193,14 @@ Sub HotkeyManager()
         Case "1": targetMacro = "ErzyshModMenu": defaultKey = "M"
         Case "2": targetMacro = "FormatTabelTeknik": defaultKey = "T"
         Case "3": targetMacro = "FormatEquationTNR": defaultKey = "E"
-        Case "4": targetMacro = "FormatIndentasiPintar": defaultKey = "I"
+        Case "4": targetMacro = "SmartIndentOrPasteImageFormat": defaultKey = "I"
         Case "5": targetMacro = "ConvertLatexMarkdown": defaultKey = "L"
         Case "6": targetMacro = "UlangiMacroTerakhir": defaultKey = "R"
         Case "7": targetMacro = "UlangiMacroBatch": defaultKey = "B"
         Case "8": targetMacro = "UpdateSemuaNomorDokumen": defaultKey = "U"
         Case "9": targetMacro = "AICopilotPolesAkademik": defaultKey = "A"
-        Case "10"
+        Case "10": targetMacro = "CopyFormatGambar": defaultKey = "P"
+        Case "11"
             targetMacro = Trim$(InputBox("Ketik nama Sub/Macro yang mau dipasangkan:", "Macro Kustom"))
             If Len(targetMacro) = 0 Then Exit Sub
             defaultKey = "K"
